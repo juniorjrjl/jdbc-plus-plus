@@ -1,0 +1,72 @@
+# Project Instructions
+
+## Project Overview
+- This project uses Java 21 and Gradle 9.9.4.
+- The project is organized into multiple Gradle modules.
+- Before making changes, inspect the project structure and understand the responsibilities and dependencies of each module.
+- Use the Gradle Wrapper for all Gradle operations.
+
+## Architecture
+- Respect the responsibility of each module.
+- Avoid introducing circular dependencies between modules.
+- Do not move code between modules without understanding the impact.
+- Follow the existing architectural patterns.
+- Consider the impact of changes on modules that depend on the modified module.
+
+## Generated Code and JDBC Abstraction
+- All generated code, regardless of the source set where it is consumed, must rely exclusively on standard JDBC APIs and the abstractions provided by this library.
+- Use standard JDBC interfaces and types, such as `java.sql.Connection`, `PreparedStatement`, `ResultSet` and `javax.sql.DataSource`, whenever applicable.
+- Never generate code that directly depends on a JDBC driver implementation or database-specific classes.
+- Do not import, instantiate, cast to, or otherwise couple generated code to vendor-specific JDBC implementations (e.g., PostgreSQL, MySQL, Oracle or SQL Server driver classes).
+- Generated code must remain database-driver-independent and work with any compatible JDBC driver.
+- If database-specific behavior is required, it must be handled through an explicit abstraction or extension point rather than introducing vendor-specific dependencies into generated code.
+
+## Build and Testing Strategy
+
+### Important: Sample Module as the Integration and Validation Environment
+- The `jdbc-plus-plus-sample` module is the primary integration and validation environment for the library.
+- The DAOs annotated for code generation are located in the sample module, within its test source set.
+- These annotated DAOs serve as input for the `jdbc-plus-plus` annotation processor.
+- The annotation processor generates code based on these DAO definitions, and the generated code is consumed and validated within the sample module's test context.
+- Do not assume that other submodules have independent test suites.
+
+### Validation Rules
+- Verify that annotation processing runs correctly for the sample module's test source set.
+- Verify that generated sources are compiled and available to the sample module's tests.
+- Before considering a change complete, validate it through the `jdbc-plus-plus-sample` module.
+- Run the sample module build to verify that annotation processing generates valid, compilable code from the annotated test DAOs.
+- Run the sample module tests to verify the behavior of the generated code.
+- When modifying annotations, processor logic, or generated code, inspect the affected annotated DAOs and verify that their generated implementations remain compatible.
+- Do not modify generated files manually to fix compilation or test failures.
+- Do not create or introduce independent test suites in other modules unless explicitly requested.
+
+### Gradle Commands
+- List available modules: `./gradlew projects`
+- Build and test the sample module: `./gradlew :jdbc-plus-plus-sample:clean :jdbc-plus-plus-sample:build`
+- Run only sample tests: `./gradlew :jdbc-plus-plus-sample:test`
+
+## Code Conventions
+- Follow existing Java code conventions.
+- Prefer existing libraries and patterns over introducing new dependencies.
+- Keep code maintainable and avoid unnecessary abstractions.
+- Respect JSpecify annotations and nullness contracts.
+- Preserve null-safety guarantees across module boundaries.
+
+## Documentation
+- Read and understand existing Javadocs before modifying annotations or their behavior.
+- Treat Javadocs as an important source of truth for annotation contracts and expected behavior.
+- Keep Javadocs updated whenever public annotations, their attributes, or their behavior change.
+- Ensure generated code behavior remains consistent with the documented annotation contracts.
+
+### JavaPoet Restrictions
+- In the `jdbc-plus-plus-processor` module, imports from `com.palantir.javapoet:javapoet` are allowed only in classes belonging to the `br.com.jdbcpp.processor.service` package.
+- Do not introduce JavaPoet imports in other packages.
+- Follow the existing abstraction boundaries for code generation.
+
+## Important Rules
+- Inspect existing implementations before proposing or implementing changes.
+- Do not modify generated files.
+- Do not upgrade dependencies unless explicitly requested or necessary.
+- Explain architectural changes and their impact on dependent modules.
+- Report build and test results accurately.
+- If validation fails, investigate the root cause instead of hiding or bypassing the failure.
