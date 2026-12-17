@@ -1,69 +1,62 @@
 package br.com.jdbcpp.processor.service.dao.write;
 
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
-import br.com.jdbcpp.processor.service.dao.MethodGenerator;
+import br.com.jdbcpp.processor.service.dao.AbstractMethodGenerator;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
 import br.com.jdbcpp.processor.util.JDBCUtil;
-import com.palantir.javapoet.AnnotationSpec;
 import com.palantir.javapoet.ClassName;
 import com.palantir.javapoet.MethodSpec;
-import com.palantir.javapoet.ParameterSpec;
 import com.palantir.javapoet.TypeName;
 import org.jspecify.annotations.Nullable;
 
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
-import static javax.lang.model.element.Modifier.FINAL;
-import static javax.lang.model.element.Modifier.PUBLIC;
 
-public abstract class WriteMethodGenerator<T extends MethodInfo> implements MethodGenerator<T> {
-
-    protected static final String STATEMENT_VAR = "stmt";
-
-    protected final StatementBuilder statementBuilder;
-    protected final TypeName sqlException;
-
+public abstract class WriteMethodGenerator<T extends MethodInfo> extends AbstractMethodGenerator<T> {
 
     protected WriteMethodGenerator(final StatementBuilder statementBuilder,
                                    final TypeMirror sqlException){
-        this.statementBuilder = statementBuilder;
-        this.sqlException = TypeName.get(sqlException);
+        super(statementBuilder, sqlException);
     }
 
-    protected MethodSpec.Builder buildMethodSignature(final T methodInfo,
-                                                      final TypeName receivedException){
-        final var methodBuilder = MethodSpec.methodBuilder(methodInfo.getName())
-                .addModifiers(PUBLIC)
-                .returns(TypeName.get(methodInfo.getReturnType()));
+    @Override
+    public final MethodSpec.Builder build(final T methodInfo,
+                                          final String connectionCall) {
+        final var receivedException = TypeName.get(methodInfo.getPackException());
+        final var methodBuilder = buildMethodSignature(methodInfo, receivedException);
 
-        if (receivedException.equals(sqlException)){
-            methodBuilder.addException(sqlException);
+        buildStatement(methodBuilder, methodInfo, connectionCall, returnedKeys(methodInfo));
+
+        final var statementCommandVar = statementBuilder.getStatementCommandVar();
+        final var executeCall = methodInfo.unParameterizedStatement()
+                ? "$N.executeUpdate(" + statementCommandVar + ")"
+                : "$N.executeUpdate()";
+
+        if (isReturnRowsAffected(methodInfo)) {
+            buildReturnRowsAffected(methodInfo, methodBuilder, executeCall);
+        } else if (methodInfo.getReturnType().getKind() == TypeKind.VOID) {
+            methodBuilder.addStatement(executeCall, STATEMENT_VAR);
+        } else {
+            buildReturnPK(methodInfo, methodBuilder, executeCall, customReturnType(methodInfo));
         }
 
-        methodInfo.getAnnotations().stream()
-                .map(AnnotationSpec::get)
-                .forEach(methodBuilder::addAnnotation);
-
-        methodInfo.getParams().forEach(p -> {
-            final var paramBuilder = ParameterSpec.builder(
-                    TypeName.get(p.getType()),
-                    p.getName(),
-                    FINAL
-            );
-
-            p.getAnnotations().stream()
-                    .map(AnnotationSpec::get)
-                    .forEach(paramBuilder::addAnnotation);
-
-            methodBuilder.addParameter(paramBuilder.build());
-        });
-
-        return methodBuilder;
+        return appendCatch(methodBuilder, receivedException);
     }
 
+    protected List<String> returnedKeys(final T methodInfo) {
+        return Collections.emptyList();
+    }
+
+    protected abstract boolean isReturnRowsAffected(T methodInfo);
+
+    @Nullable
+    protected abstract String customReturnType(T methodInfo);
 
     protected void buildReturnPK(final T methodInfo,
                                  final MethodSpec.Builder methodBuilder,

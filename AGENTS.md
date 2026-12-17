@@ -40,6 +40,18 @@
 - Do not modify generated files manually to fix compilation or test failures.
 - Do not create or introduce independent test suites in other modules unless explicitly requested.
 
+## Test Execution Strategy
+
+- The `jdbc-plus-plus-sample` module currently contains the primary test suite, including database integration tests using Testcontainers.
+- Do not automatically execute the full test suite during routine development tasks.
+- Prioritize compilation and annotation processing checks to detect generated-code and compilation errors.
+- Do not assume that successful compilation guarantees correct runtime behavior.
+- After implementing changes, clearly report that integration tests have not been executed.
+- Provide the exact Gradle command needed for the developer to execute the integration tests manually.
+- Never report unexecuted tests as passing.
+- Never disable, skip, or modify existing tests solely to avoid infrastructure-related failures.
+- If the developer explicitly requests test execution, run the requested tests and investigate failures normally.
+
 ### Gradle Commands
 - List available modules: `./gradlew projects`
 - Build and test the sample module: `./gradlew :jdbc-plus-plus-sample:clean :jdbc-plus-plus-sample:build`
