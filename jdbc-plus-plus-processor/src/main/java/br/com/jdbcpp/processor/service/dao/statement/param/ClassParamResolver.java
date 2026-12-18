@@ -80,14 +80,17 @@ public class ClassParamResolver implements StatementParamResolver {
     }
 
     private List<ParamInfo> getParams(final String queryParamName) {
-        final var params =  classPropertyMap.values().stream()
-                .filter(paramInfos -> ((SimpleParamInfo) paramInfos.getLast()).getQueryParamName().equals(queryParamName))
-                .findFirst().orElseGet(() -> classPropertyMap.get(queryParamName));
+        for (final var paramInfos : classPropertyMap.values()) {
+            if (((SimpleParamInfo) paramInfos.getLast()).getQueryParamName().equals(queryParamName)) {
+                return paramInfos;
+            }
+        }
+
+        final var params = classPropertyMap.get(queryParamName);
         if (isNull(params)) {
             final var message = String.format("Param %s not found in method %s", queryParamName, methodName);
             throw new IllegalArgumentException(message);
         }
-
         return params;
     }
 

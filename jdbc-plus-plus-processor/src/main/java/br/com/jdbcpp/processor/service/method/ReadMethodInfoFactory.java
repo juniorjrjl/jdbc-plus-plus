@@ -21,7 +21,6 @@ import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Types;
 import java.util.Collection;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.CONSTRUCTOR;
@@ -30,7 +29,6 @@ import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SIMPLE_RESUL
 import static br.com.jdbcpp.processor.dto.method.QueryType.COLLECTION;
 import static br.com.jdbcpp.processor.dto.method.QueryType.NULLABLE;
 import static br.com.jdbcpp.processor.dto.method.QueryType.OPTIONAL;
-import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static java.util.Objects.requireNonNull;
 
@@ -68,103 +66,103 @@ public class ReadMethodInfoFactory {
                              final Query query,
                              final TypeMirror packException
     ) throws InvalidSelectResultMappingException {
-
-        final var returnType = methodReturnType(method);
-        final var returnContainerType = methodReturnContainerType(method);
-        final var instanceContainer = methodInstanceContainer(method, returnType);
+        final var analysis = analyze(method);
 
         final var methodExceptionThrow = types.isSameType(nullReadException, packException) ?
-                sqlException:
+                sqlException :
                 packException;
 
-        final var methodInfoBuilder = builder.withReturnType(returnType)
+        final var methodInfoBuilder = builder.withReturnType(analysis.resultType())
                 .withStatement(StatementInfoFactory.create(query.value()))
                 .withPackException(methodExceptionThrow);
 
-        final SelectMethodInfoBuilder<?> selectMethodInfoBuilder1;
-        if (nonNull(instanceContainer)){
-            selectMethodInfoBuilder1 = methodInfoBuilder.<SelectCollectionMethodInfo.SelectCollectionMethodInfoBuilder>asReadType(COLLECTION)
-                    .withInstanceContainer(instanceContainer)
-                    .withContainerReturnTypeMirror(requireNonNull(returnContainerType, "containerReturnTypeMirror is required"));
-        } else if (nonNull(returnContainerType)){
-            selectMethodInfoBuilder1 = methodInfoBuilder.<SelectOptionalMethodInfo.SelectOptionalMethodInfoBuilder>asReadType(OPTIONAL)
-                    .withContainerReturnTypeMirror(returnContainerType);
+        final SelectMethodInfoBuilder<?> selectMethodInfoBuilder;
+        if (analysis.isCollection()) {
+            selectMethodInfoBuilder = methodInfoBuilder
+                    .<SelectCollectionMethodInfo.SelectCollectionMethodInfoBuilder>asReadType(COLLECTION)
+                    .withInstanceContainer(requireNonNull(
+                            analysis.collectionImplementationType(),
+                            "instanceContainer is required"
+                    ))
+                    .withContainerReturnTypeMirror(requireNonNull(
+                            analysis.containerType(),
+                            "containerReturnTypeMirror is required"
+                    ));
+        } else if (analysis.isOptional()) {
+            selectMethodInfoBuilder = methodInfoBuilder
+                    .<SelectOptionalMethodInfo.SelectOptionalMethodInfoBuilder>asReadType(OPTIONAL)
+                    .withContainerReturnTypeMirror(analysis.containerType());
         } else {
-            selectMethodInfoBuilder1 = methodInfoBuilder.asReadType(NULLABLE);
+            selectMethodInfoBuilder = methodInfoBuilder.asReadType(NULLABLE);
         }
 
-        return needStrategyToSelectReturn(returnType) ?
-                objectSelectResult(selectMethodInfoBuilder1, method, returnType):
-                simpleSelectResult(selectMethodInfoBuilder1, returnType);
+        return needStrategyToSelectReturn(analysis.resultType()) ?
+                objectSelectResult(selectMethodInfoBuilder, method, analysis.resultType()) :
+                simpleSelectResult(selectMethodInfoBuilder, analysis.resultType());
     }
 
-    private TypeMirror methodReturnType(final ExecutableElement method){
-        if (method.getReturnType() instanceof DeclaredType returnTypeElement &&
-                !returnTypeElement.getTypeArguments().isEmpty()){
-            return returnTypeElement.getTypeArguments().getFirst();
-        }
-
-        return method.getReturnType();
-    }
-
-    @Nullable
-    private TypeMirror methodReturnContainerType(final ExecutableElement method){
-        if (method.getReturnType() instanceof DeclaredType returnTypeElement &&
-                !returnTypeElement.getTypeArguments().isEmpty()){
-            return method.getReturnType();
-        }
-
-        return null;
+    private ReadReturnAnalysis analyze(final ExecutableElement method) {
+        final var methodReturnType = method.getReturnType();
+        final var typeArguments = methodReturnType instanceof DeclaredType declaredType ?
+                declaredType.getTypeArguments() :
+                java.util.List.<TypeMirror>of();
+        final var hasTypeArguments = !typeArguments.isEmpty();
+        final var resultType = hasTypeArguments ? typeArguments.getFirst() : methodReturnType;
+        final var containerType = hasTypeArguments ? methodReturnType : null;
+        final var collectionImplementationType =
+                resolveCollectionImplementationType(method, methodReturnType, resultType, hasTypeArguments);
+        return new ReadReturnAnalysis(resultType, containerType, collectionImplementationType);
     }
 
     @Nullable
-    private TypeMirror methodInstanceContainer(final ExecutableElement method, final TypeMirror returnType){
-        if (collectionUtil.isNotCollectionType(method.getReturnType())) {
+    private TypeMirror resolveCollectionImplementationType(final ExecutableElement method,
+                                                          final TypeMirror methodReturnType,
+                                                          final TypeMirror resultType,
+                                                          final boolean hasTypeArguments) {
+        if (collectionUtil.isNotCollectionType(methodReturnType) || !hasTypeArguments) {
             return null;
         }
 
-        TypeMirror instanceContainer = null;
-        if (method.getReturnType() instanceof DeclaredType returnTypeElement &&
-                !returnTypeElement.getTypeArguments().isEmpty()){
-            final var resultBuildStrategy= method.getAnnotation(ResultBuildStrategy.class);
-            instanceContainer = method.getReturnType();
-
-            if (nonNull(resultBuildStrategy)) {
-                @SuppressWarnings("rawtypes")
-                final Supplier<Class<? extends Collection>> containerType =
-                        resultBuildStrategy::collectionImplementationResult;
-                final var builtType = typeUtil.buildContainerTypeMirror(containerType, returnType);
-                instanceContainer = types.isSameType(types.erasure(builtType), types.erasure(collection)) ?
-                        method.getReturnType() :
-                        builtType;
-            }
+        final var resultBuildStrategy = method.getAnnotation(ResultBuildStrategy.class);
+        if (resultBuildStrategy == null) {
+            return methodReturnType;
         }
-        return instanceContainer;
+
+        @SuppressWarnings("rawtypes")
+        final Supplier<Class<? extends Collection>> containerType =
+                resultBuildStrategy::collectionImplementationResult;
+        final var builtType = typeUtil.buildContainerTypeMirror(containerType, resultType);
+        return types.isSameType(types.erasure(builtType), types.erasure(collection)) ?
+                methodReturnType :
+                builtType;
     }
 
-    private MethodInfo objectSelectResult(final SelectMethodInfoBuilder<?> selectNullableMethodInfoBuilder,
-                                                          final ExecutableElement method,
-                                                          final TypeMirror returnType) throws InvalidSelectResultMappingException {
+    private MethodInfo objectSelectResult(final SelectMethodInfoBuilder<?> selectMethodInfoBuilder,
+                                          final ExecutableElement method,
+                                          final TypeMirror returnType)
+            throws InvalidSelectResultMappingException {
         final var resultBuildStrategy = method.getAnnotation(ResultBuildStrategy.class);
         final var strategyType = determineStrategyType(returnType, resultBuildStrategy);
-        final var typeElement = ((TypeElement) types.asElement(returnType));
+        final var typeElement = (TypeElement) types.asElement(returnType);
         final var methodName = method.getSimpleName().toString();
         final var strategies = strategyType == CONSTRUCTOR ?
                 buildConstructorStrategy.generateStrategyInfo(returnType, methodName) :
                 buildSetterStrategy.generateStrategyInfo(typeElement);
-        return selectNullableMethodInfoBuilder
+        return selectMethodInfoBuilder
                 .withStrategies(strategies)
                 .withStrategyType(strategyType)
                 .build();
     }
 
-    private MethodInfo simpleSelectResult(final SelectMethodInfoBuilder<?> selectNullableMethodInfoBuilder,
-                                                          final TypeMirror returnType) {
-        final var genericType = Optional.ofNullable(collectionUtil.getCollectionElementType(returnType))
-                .or(() -> Optional.ofNullable(typeUtil.getOptionalType(returnType)))
-                .orElse(null);
-        final SelectReturnStrategy<SimpleResultStrategy> strategy = new SimpleResultStrategy(returnType, genericType);
-        return selectNullableMethodInfoBuilder
+    private MethodInfo simpleSelectResult(final SelectMethodInfoBuilder<?> selectMethodInfoBuilder,
+                                          final TypeMirror returnType) {
+        var genericType = collectionUtil.getCollectionElementType(returnType);
+        if (genericType == null) {
+            genericType = typeUtil.getOptionalType(returnType);
+        }
+        final SelectReturnStrategy<SimpleResultStrategy> strategy =
+                new SimpleResultStrategy(returnType, genericType);
+        return selectMethodInfoBuilder
                 .withStrategy(strategy)
                 .withStrategyType(SIMPLE_RESULT)
                 .build();
@@ -175,15 +173,12 @@ public class ReadMethodInfoFactory {
             return false;
         }
 
-        if (collectionUtil.isCollectionType(returnType)) {
-            final var elementType = collectionUtil.getCollectionElementType(returnType);
-            if (isNull(elementType)) {
-                return false;
-            }
-            return typeUtil.isNotSimpleType(elementType);
+        if (!collectionUtil.isCollectionType(returnType)) {
+            return true;
         }
 
-        return true;
+        final var elementType = collectionUtil.getCollectionElementType(returnType);
+        return elementType != null && typeUtil.isNotSimpleType(elementType);
     }
 
     private ResultBuildStrategyType determineStrategyType(final TypeMirror returnType,
@@ -198,6 +193,19 @@ public class ReadMethodInfoFactory {
         }
 
         return SETTER;
+    }
+
+    private record ReadReturnAnalysis(TypeMirror resultType,
+                                      @Nullable TypeMirror containerType,
+                                      @Nullable TypeMirror collectionImplementationType) {
+
+        boolean isCollection() {
+            return collectionImplementationType != null;
+        }
+
+        boolean isOptional() {
+            return containerType != null && collectionImplementationType == null;
+        }
     }
 
 }

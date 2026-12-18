@@ -11,7 +11,6 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 
 public final class ParameterInfoDelegator {
 
@@ -33,44 +32,32 @@ public final class ParameterInfoDelegator {
         this.typeUtil = typeUtil;
     }
 
-    public List<ParamInfo> create(final ExecutableElement method) throws InvalidInputParamException{
+    public List<ParamInfo> create(final ExecutableElement method) throws InvalidInputParamException {
         final var methodName = method.getSimpleName().toString();
         final List<? extends VariableElement> params = method.getParameters();
         if (params.isEmpty()) {
             return Collections.emptyList();
         }
 
-        final var classTypesAmount = params.stream()
-                .filter(
-                        p -> {
-                            if (arrayUtil.isArray(p.asType())){
-                                return arrayUtil.isArrayOfClass(p.asType());
-                            }
-                            if (collectionUtil.isCollectionType(p.asType())) {
-                                return typeUtil.isCollectionOfClass(p.asType());
-                            }
-                            return typeUtil.isNotSimpleType(p.asType());
-                        }
-                )
-                .count();
-
-        if (classTypesAmount > 1) {
-            final var message = String.format(
-                    "A method %s must receive 1 class param or many simple type params",
-                    methodName
-            );
-            throw new InvalidInputParamException(message, method);
+        VariableElement classParam = null;
+        for (final var param : params) {
+            if (!isClassParameter(param)) {
+                continue;
+            }
+            if (classParam != null) {
+                throw invalidParamsException(methodName, method);
+            }
+            classParam = param;
         }
 
-        if (classTypesAmount == 1){
-            final var param = params.getFirst();
-            return classParamInfoFactory.create(param);
+        if (classParam != null) {
+            if (params.size() > 1) {
+                throw invalidParamsException(methodName, method);
+            }
+            return classParamInfoFactory.create(classParam);
         }
 
-        if ((params.stream()
-                .map(p -> p.getAnnotation(InputParam.class))
-                .filter(Objects::nonNull)
-                .anyMatch(InputParam::ignore))) {
+        if (hasIgnoredSimpleParam(params)) {
             final var message = String.format(
                     "Invalid configuration in method '%s': The '@InputParam(ignore = true)' annotation " +
                             "can only be used on class properties, not on direct method parameters.",
@@ -79,8 +66,37 @@ public final class ParameterInfoDelegator {
             throw new InvalidInputParamException(message, method);
         }
 
-
         return simpleParamInfoFactory.create(method);
+    }
+
+    private boolean isClassParameter(final VariableElement param) {
+        final var type = param.asType();
+        if (arrayUtil.isArray(type)) {
+            return arrayUtil.isArrayOfClass(type);
+        }
+        if (collectionUtil.isCollectionType(type)) {
+            return typeUtil.isCollectionOfClass(type);
+        }
+        return typeUtil.isNotSimpleType(type);
+    }
+
+    private static InvalidInputParamException invalidParamsException(final String methodName,
+                                                                      final ExecutableElement method) {
+        final var message = String.format(
+                "A method %s must receive 1 class param or many simple type params",
+                methodName
+        );
+        return new InvalidInputParamException(message, method);
+    }
+
+    private static boolean hasIgnoredSimpleParam(final List<? extends VariableElement> params) {
+        for (final var param : params) {
+            final var inputParam = param.getAnnotation(InputParam.class);
+            if (inputParam != null && inputParam.ignore()) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

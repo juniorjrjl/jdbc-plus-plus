@@ -42,8 +42,11 @@ class SimpleParamInfoFactoryTest {
 
     private SimpleParamInfoFactory createFactory() {
         return new SimpleParamInfoFactory(
-                processingEnv.getTypeUtils(),
-                processingEnv.getElementUtils(),
+                new InputParamResolver(
+                        processingEnv.getTypeUtils(),
+                        processingEnv.getElementUtils(),
+                        typeUtil
+                ),
                 arrayUtil,
                 collectionUtil,
                 typeUtil

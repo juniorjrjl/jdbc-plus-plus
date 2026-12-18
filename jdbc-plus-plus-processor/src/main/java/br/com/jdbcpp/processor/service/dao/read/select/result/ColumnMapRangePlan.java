@@ -54,18 +54,15 @@ final class ColumnMapRangePlan {
 
         final var segments = new ArrayList<Segment>();
         var strategyIndex = 0;
-        var columnPosition = 1;
         while (strategyIndex < strategyCount) {
-            final var range = rangesByStart.get(columnPosition);
+            final var range = rangesByStart.get(strategyIndex + 1);
             if (nonNull(range)) {
                 final var columnsCovered = (range.end() - range.start()) + 1;
                 segments.add(new Segment(strategyIndex, columnsCovered, range));
                 strategyIndex += columnsCovered;
-                columnPosition += columnsCovered;
             } else {
                 segments.add(new Segment(strategyIndex, 1, null));
                 strategyIndex++;
-                columnPosition++;
             }
         }
 

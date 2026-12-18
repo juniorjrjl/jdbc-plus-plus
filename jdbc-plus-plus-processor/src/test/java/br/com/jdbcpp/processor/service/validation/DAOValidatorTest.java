@@ -102,4 +102,19 @@ class DAOValidatorTest {
                 .hasMessageContaining(expectedMessage);
     }
 
+    @Test
+    void shouldReportDaoClassAndDataSourceTypeInConstructorMessage() {
+        final var daoValidator = createDAOValidator();
+        final var element = ElementFilter.typesIn(fixture.getEnclosedElements())
+                .stream()
+                .filter(e -> e.getSimpleName().toString().equals("InvalidAbstractClassMissingConstructor"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThatThrownBy(() -> daoValidator.validateAndResolve(element))
+                .isInstanceOf(InvalidDAOException.class)
+                .hasMessageContaining("Invalid DAO com.example.DAOValidatorTest.InvalidAbstractClassMissingConstructor")
+                .hasMessageContaining("param type javax.sql.DataSource");
+    }
+
 }

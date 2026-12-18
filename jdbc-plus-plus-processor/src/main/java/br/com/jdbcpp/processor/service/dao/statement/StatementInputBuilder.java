@@ -27,14 +27,18 @@ public class StatementInputBuilder {
                       final StatementInfo statementInfo,
                       final StatementParamResolver statementResolver,
                       final String statementVar) {
-        if (isNull(operationCustomize) ||
-                (operationCustomize.hasNoneInputMapRange() && isNull(operationCustomize.inputMap()))) {
+        if (operationCustomize == null) {
             buildInputParams(methodBuilder, statementInfo, statementResolver, statementVar);
             return;
         }
 
-        if (nonNull(operationCustomize.inputMap())) {
+        if (operationCustomize.inputMap() != null) {
             buildInputParamFullCustom(methodBuilder, params, operationCustomize, statementVar);
+            return;
+        }
+
+        if (operationCustomize.inputMapRange().isEmpty()) {
+            buildInputParams(methodBuilder, statementInfo, statementResolver, statementVar);
             return;
         }
 
@@ -52,9 +56,11 @@ public class StatementInputBuilder {
                                            final List<ParamInfo> params,
                                            final OperationCustomize operationCustomize,
                                            final String statementVar) {
-        final var args = statementVar + ", " + params.stream().map(ParamInfo::getName)
-                .collect(Collectors.joining(", "));
-        methodBuilder.addStatement("$N($L)", operationCustomize.inputMap(), args);
+        methodBuilder.addStatement(
+                "$N($L)",
+                operationCustomize.inputMap(),
+                fullCustomArgs(statementVar, params)
+        );
     }
 
     private void buildInputParams(final MethodSpec.Builder methodBuilder,
@@ -76,26 +82,42 @@ public class StatementInputBuilder {
         methodBuilder.addStatement("var paramIndex = 1");
         final var sqlParams = statementInfo.params();
         final var inputMapRangePlan = new InputMapRangePlan(operationCustomize.inputMapRange(), sqlParams.size());
-        var currentParamPos = 1;
+        var sqlParamIndex = 0;
+        var statementParamPosition = 1;
 
-        for (int i = 0; i < sqlParams.size(); i++) {
-            final var range = inputMapRangePlan.rangeStartingAt(currentParamPos);
+        while (sqlParamIndex < sqlParams.size()) {
+            final var range = inputMapRangePlan.rangeStartingAt(statementParamPosition);
             if (nonNull(range)) {
-                final var args = statementVar + ", " + params.stream().map(ParamInfo::getName)
-                        .collect(Collectors.joining(", "));
-                methodBuilder.addStatement("$L($L,$L)", range.method(), args, i + 1);
+                methodBuilder.addStatement(
+                        "$L($L,$L)",
+                        range.method(),
+                        fullCustomArgs(statementVar, params),
+                        statementParamPosition
+                );
 
                 final var columnsCovered = inputMapRangePlan.columnsCovered(range);
                 methodBuilder.addStatement("paramIndex += $L", columnsCovered);
-
-                currentParamPos += columnsCovered;
-                i += (columnsCovered - 1);
+                statementParamPosition += columnsCovered;
+                sqlParamIndex += columnsCovered;
                 continue;
             }
 
-            emitParamBinding(methodBuilder, sqlParams.get(i), statementResolver, statementVar, "paramIndex++");
-            currentParamPos++;
+            emitParamBinding(
+                    methodBuilder,
+                    sqlParams.get(sqlParamIndex),
+                    statementResolver,
+                    statementVar,
+                    "paramIndex++"
+            );
+            statementParamPosition++;
+            sqlParamIndex++;
         }
+    }
+
+    private static String fullCustomArgs(final String statementVar, final List<ParamInfo> params) {
+        return statementVar + ", " + params.stream()
+                .map(ParamInfo::getName)
+                .collect(Collectors.joining(", "));
     }
 
     private void emitParamBinding(final MethodSpec.Builder methodBuilder,

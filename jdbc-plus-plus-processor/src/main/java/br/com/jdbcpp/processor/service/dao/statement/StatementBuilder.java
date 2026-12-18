@@ -76,7 +76,7 @@ public class StatementBuilder {
     }
 
     private static StatementParamResolver createStatementResolver(final MethodInfo methodInfo) {
-        if (methodInfo.getClassPropertyMap().isEmpty()) {
+        if (!methodInfo.useClassParam()) {
             return new SimpleParamResolver(
                     methodInfo.getName(),
                     methodInfo.getSimpleParams(),
@@ -86,10 +86,11 @@ public class StatementBuilder {
             );
         }
 
+        final var classPropertyMap = methodInfo.getClassPropertyMap();
         return new ClassParamResolver(
                 methodInfo.getName(),
-                methodInfo.getClassPropertyMap(),
-                methodInfo.getClassPropertyMap().values().stream()
+                classPropertyMap,
+                classPropertyMap.values().stream()
                         .map(List::getLast)
                         .filter(ParamInfo::hasContainer)
                         .toList()

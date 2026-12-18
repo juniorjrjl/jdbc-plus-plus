@@ -66,14 +66,10 @@ public class PrepareStatement {
         final var keys = dataNameOrIndex.stream()
                 .map(d -> numericKeys ? CodeBlock.of("$L", d) : CodeBlock.of("$S", d))
                 .collect(CodeBlock.joining(", "));
-        final var tryPrepareStmt = numericKeys ?
-                """
+        final var keyArrayType = numericKeys ? "new int[]" : "new String[]";
+        final var tryPrepareStmt = """
                 try (final var $N = $N;
-                final var $N = $N.prepareStatement($N, new int[] { $L }))
-                """ :
-                """
-                try (final var $N = $N;
-                final var $N = $N.prepareStatement($N, new String[] { $L }))
+                final var $N = $N.prepareStatement($N, $L { $L }))
                 """;
         methodBuilder.beginControlFlow(tryPrepareStmt,
                 connectionVar,
@@ -81,6 +77,7 @@ public class PrepareStatement {
                 statementVar,
                 connectionVar,
                 StatementBuilder.STATEMENT_COMMAND_VAR,
+                keyArrayType,
                 keys
         );
     }

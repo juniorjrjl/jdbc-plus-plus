@@ -50,8 +50,8 @@ public class DAOValidator {
                                                            final String className) throws InvalidDAOException {
         final var message = String.format(
                 "Invalid DAO %s: For DAO abstract classes is required exactly one constructor with a param type %s",
-                dataSourceCanonicalName,
-                className
+                className,
+                dataSourceCanonicalName
         );
         return mappedDAO.getEnclosedElements().stream()
                 .filter(e -> e.getKind() == ElementKind.CONSTRUCTOR)

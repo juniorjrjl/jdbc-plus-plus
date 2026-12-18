@@ -89,7 +89,7 @@ class MethodInfoDelegatorTest {
                 .withPackException(packException)
                 .<InsertMethod.InsertMethodBuilder>asWriteType(CommandType.INSERT)
                 .withReturnRowsAffected(false)
-                .withDataNameOrIndex("id")
+                .withDataNameOrIndex(List.of("id"))
                 .build();
 
         when(parameterInfoDelegator.create(method)).thenReturn(params);
@@ -106,10 +106,9 @@ class MethodInfoDelegatorTest {
 
         verify(methodValidator).validateWriteReturn(
                 method,
-                classPropertyMap,
+                null,
                 command.returnRowsAffected(),
-                "INSERT",
-                true
+                command.commandType()
         );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
@@ -150,10 +149,9 @@ class MethodInfoDelegatorTest {
 
         verify(methodValidator).validateWriteReturn(
                 method,
-                classPropertyMap,
+                null,
                 command.returnRowsAffected(),
-                "UPDATE",
-                false
+                command.commandType()
         );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
@@ -194,10 +192,9 @@ class MethodInfoDelegatorTest {
 
         verify(methodValidator).validateWriteReturn(
                 method,
-                classPropertyMap,
+                null,
                 command.returnRowsAffected(),
-                "DELETE",
-                false
+                command.commandType()
         );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
@@ -267,7 +264,7 @@ class MethodInfoDelegatorTest {
                 .withPackException(packException)
                 .<InsertMethod.InsertMethodBuilder>asWriteType(CommandType.INSERT)
                 .withReturnRowsAffected(false)
-                .withDataNameOrIndex("id")
+                .withDataNameOrIndex(List.of("id"))
                 .build();
 
         when(parameterInfoDelegator.create(method)).thenReturn(params);
@@ -286,10 +283,9 @@ class MethodInfoDelegatorTest {
         verify(paramPathExtractor).build(classParamInfo);
         verify(methodValidator).validateWriteReturn(
                 method,
-                classPropertyMap,
+                classParamInfo.getType(),
                 false,
-                "INSERT",
-                true);
+                command.commandType());
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
     }

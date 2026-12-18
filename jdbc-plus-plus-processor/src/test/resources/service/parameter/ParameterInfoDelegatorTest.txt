@@ -13,6 +13,10 @@ public interface ParameterInfoDelegatorTest {
     
     void singleClassParam(Person person);
     
+    void simpleParamBeforeClassParam(String name, Person person);
+
+    void mixedClassAndSimpleParam(Person person, String name);
+
     void multipleClassParams(Person person, Address address);
     
     void simpleParamWithIgnore(@InputParam(ignore = true) String name);

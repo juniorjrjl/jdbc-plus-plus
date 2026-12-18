@@ -48,7 +48,11 @@ class ClassParamInfoFactoryTest {
     private ClassParamInfoFactory createFactory() {
         return new ClassParamInfoFactory(
                 processingEnv.getTypeUtils(),
-                processingEnv.getElementUtils(),
+                new InputParamResolver(
+                        processingEnv.getTypeUtils(),
+                        processingEnv.getElementUtils(),
+                        typeUtil
+                ),
                 arrayUtil,
                 collectionUtil,
                 typeUtil
@@ -181,6 +185,25 @@ class ClassParamInfoFactoryTest {
         final var secretProperty = (SimpleParamInfo) classParam.getNestedProperties().get(1);
         assertThat(secretProperty.getName()).isEqualTo("secret");
         assertThat(secretProperty.isIgnore()).isTrue();
+    }
+
+    @Test
+    void shouldUseDefaultAccessorForEnumProperty() throws Exception {
+        final var factory = createFactory();
+        final var method = getMethod("classWithValidEnumMethod");
+        final var param = method.getParameters().getFirst();
+        final var statusType = processingEnv.getElementUtils()
+                .getTypeElement("com.example.ClassParamInfoFactoryTest.Status").asType();
+
+        lenient().when(typeUtil.isEnum(statusType)).thenReturn(true);
+
+        final var result = factory.create(param);
+
+        assertThat(result).hasSize(1);
+        final var classParam = (ClassParamInfo) result.getFirst();
+        final var statusProperty = (SimpleParamInfo) classParam.getNestedProperties().getFirst();
+        assertThat(statusProperty.getConvertMethod()).isEqualTo("getStatus().getValue");
+        assertThat(statusProperty.isCustomEnum()).isTrue();
     }
 
     @Test
