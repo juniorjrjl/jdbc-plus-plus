@@ -71,7 +71,7 @@
 - Ensure generated code behavior remains consistent with the documented annotation contracts.
 
 ### JavaPoet Restrictions
-- In the `jdbc-plus-plus-processor` module, imports from `com.palantir.javapoet:javapoet` are allowed only in classes belonging to the `br.com.jdbcpp.processor.service` package.
+- In the `jdbc-plus-plus-processor` module, imports from `com.palantir.javapoet:javapoet` are allowed only in classes belonging to the `br.com.jdbcpp.processor.service` and `br.com.jdbcpp.processor.util` packages.
 - Do not introduce JavaPoet imports in other packages.
 - Follow the existing abstraction boundaries for code generation.
 

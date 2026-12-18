@@ -37,7 +37,7 @@ public final class JDBCUtil {
                                             final MethodSpec.Builder builder) {
         final String typeName = type.toString();
         final var rsVarName = (setVarPrefix) ?
-                "rs"+ varName.substring(0, 1).toUpperCase() + varName.substring(1) :
+                getResultSetVarName(varName) :
                 varName;
         switch (typeName) {
             case "int", "java.lang.Integer" -> builder.addStatement("final var $L = $L.getInt($L)", rsVarName, resultSetVar, columnAccessor);
@@ -56,6 +56,10 @@ public final class JDBCUtil {
             default -> builder.addStatement("final var $L = $L.getObject($L, $T.class)", rsVarName, resultSetVar, columnAccessor, type);
         }
         return rsVarName;
+    }
+
+    public static String getResultSetVarName(final String varName) {
+        return "rs" + varName.substring(0, 1).toUpperCase() + varName.substring(1);
     }
 
 }
