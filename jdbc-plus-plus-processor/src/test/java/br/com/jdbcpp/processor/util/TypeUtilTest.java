@@ -80,15 +80,15 @@ class TypeUtilTest {
             "offsetTimeType",
             "zonedDateTimeType"
     })
-    void whenNotPrimitiveTypeThenReturnTrue(final String fieldName) {
+    void shouldReturnFalseForSimpleTypesWhenCheckingIsNotSimpleType(final String fieldName) {
         final var typeUtil = createTypeUtil();
-        final var primitiveInt = FieldUtil.getFieldType(fixture, fieldName);
-        assertThat(typeUtil.isNotSimpleType(primitiveInt)).isFalse();
+        final var type = FieldUtil.getFieldType(fixture, fieldName);
+        assertThat(typeUtil.isNotSimpleType(type)).isFalse();
         verifyNoInteractions(collectionUtil);
     }
 
     @Test
-    void shouldReturnFalseForNonTypeElementCallingIsNotSimpleType() {
+    void shouldReturnTrueForNonTypeElementWhenCheckingIsNotSimpleType() {
         final var typeUtil = createTypeUtil();
         final var typeParameterField = FieldUtil.getFieldType(fixture, "typeParameterField");
         assertThat(typeUtil.isNotSimpleType(typeParameterField)).isTrue();
@@ -235,7 +235,7 @@ class TypeUtilTest {
         verifyNoInteractions(collectionUtil);
     }
 
-    private static Stream<Arguments> shouldIdentifyListType() {
+    private static Stream<Arguments> shouldIdentifyNonListType() {
         return Stream.of(
                 Arguments.of("listType", false),
                 Arguments.of("wrapperInt", true)
@@ -244,10 +244,10 @@ class TypeUtilTest {
 
     @ParameterizedTest
     @MethodSource
-    void shouldIdentifyListType(final String fieldName, final boolean isList) {
+    void shouldIdentifyNonListType(final String fieldName, final boolean isNotList) {
         final var typeUtil = createTypeUtil();
         final var type = FieldUtil.getFieldType(fixture, fieldName);
-        assertThat(typeUtil.isNotList(type)).isEqualTo(isList);
+        assertThat(typeUtil.isNotList(type)).isEqualTo(isNotList);
         verifyNoInteractions(collectionUtil);
     }
 

@@ -12,7 +12,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
-import org.mockito.junit.jupiter.MockitoExtension;
 import util.extension.Fixture;
 import util.extension.FixtureElement;
 import util.extension.MicroProcessorExtension;
@@ -33,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
 
-@ExtendWith({MockitoExtension.class, MicroProcessorExtension.class})
+@ExtendWith(MicroProcessorExtension.class)
 @Fixture(
         resourcePath = "service/method/WriteMethodInfoFactoryTest.txt",
         packageName = "com.example"

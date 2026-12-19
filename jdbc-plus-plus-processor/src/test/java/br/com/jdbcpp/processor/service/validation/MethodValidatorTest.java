@@ -7,14 +7,12 @@ import br.com.jdbcpp.processor.dto.statement.StatementParam;
 import br.com.jdbcpp.processor.exception.InvalidInputParamException;
 import br.com.jdbcpp.processor.exception.InvalidMethodSignatureException;
 import br.com.jdbcpp.processor.exception.MoreParamsThanStatementNeedException;
-import br.com.jdbcpp.processor.util.TypeUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.Mock;
 import util.extension.Fixture;
 import util.extension.FixtureElement;
 import util.extension.MicroProcessorExtension;
@@ -41,8 +39,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 )
 class MethodValidatorTest {
 
-    @Mock
-    private TypeUtil typeUtil;
     @ProcessingEnv
     private ProcessingEnvironment processingEnv;
     @FixtureElement
@@ -159,7 +155,7 @@ class MethodValidatorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"methodReturningInt", "methodReturningLong", "methodReturningInteger", "methodReturningLongWrapper"})
-    void shouldDoesNotThrowExceptionWhenRowsAffectedFalseAndInvalidReturn(final String methodName) {
+    void shouldNotThrowExceptionWhenInsertWithoutRowsAffectedReturnsIntOrLong(final String methodName) {
         final var methodValidator = createMethodValidator();
         final var method = getMethod(methodName);
 
@@ -173,7 +169,7 @@ class MethodValidatorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"methodReturningInt", "methodReturningLong", "methodReturningInteger", "methodReturningLongWrapper"})
-    void shouldThrowExceptionWhenRowsAffectedFalseAndInvalidReturn(final String methodName) {
+    void shouldThrowExceptionWhenUpdateWithoutRowsAffectedReturnsIntOrLong(final String methodName) {
         final var methodValidator = createMethodValidator();
         final var method = getMethod(methodName);
 

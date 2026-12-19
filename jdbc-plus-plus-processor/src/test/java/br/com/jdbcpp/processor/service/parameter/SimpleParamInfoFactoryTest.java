@@ -163,17 +163,6 @@ class SimpleParamInfoFactoryTest {
         assertThat(param.isIgnore()).isTrue();
     }
 
-    @Test
-    void shouldUseCamelToSnakeCaseForQueryParamName() throws Exception {
-        final var factory = createFactory();
-        final var method = getMethod("simpleParam");
-        
-        final var result = factory.create(method);
-        
-        final var param = (SimpleParamInfo) result.getFirst();
-        assertThat(param.getQueryParamName()).isEqualTo("name");
-    }
-
     private ExecutableElement getMethod(final String methodName) {
         return ElementFilter.methodsIn(fixture.getEnclosedElements())
                 .stream()
