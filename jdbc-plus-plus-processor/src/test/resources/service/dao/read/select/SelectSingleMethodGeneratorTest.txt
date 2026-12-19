@@ -4,6 +4,8 @@ public interface SelectSingleMethodGeneratorTest {
 
     User selectUser() throws java.sql.SQLException;
 
+    User selectUserById(long id) throws java.sql.SQLException;
+
     static class User {
         private String id;
 
@@ -20,6 +22,12 @@ public interface SelectSingleMethodGeneratorTest {
 
         public String getId() {
                 return id;
+        }
+    }
+
+    class CustomException extends RuntimeException {
+        public CustomException(final Throwable cause) {
+            super(cause);
         }
     }
 
