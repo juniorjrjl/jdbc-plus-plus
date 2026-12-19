@@ -82,3 +82,37 @@
 - Explain architectural changes and their impact on dependent modules.
 - Report build and test results accurately.
 - If validation fails, investigate the root cause instead of hiding or bypassing the failure.
+
+## Token and Context Efficiency
+
+- Be token-efficient. Prefer concise, direct communication over lengthy explanations.
+- Do not repeatedly summarize project instructions, architecture, or findings already established in the current context.
+- Do not reread files that have already been inspected unless they may have changed or additional context is necessary.
+- Inspect only the files relevant to the current task and their direct dependencies.
+- Avoid exploring unrelated modules, packages, or classes.
+- Prefer targeted searches and specific file inspection over reading entire directories or modules.
+- Do not dump large files, generated sources, build logs, or dependency trees into the context unless necessary.
+- When inspecting command output, focus on relevant errors, warnings, and affected code.
+- Avoid repeating unchanged code or large code snippets in explanations.
+- Do not perform redundant searches or repeat analyses that have already produced sufficient evidence.
+- Reuse findings and architectural understanding from earlier steps in the current task.
+- Ask for clarification only when a missing requirement materially affects the implementation.
+
+### Task Execution Efficiency
+
+- Before acting, identify the minimum set of files and modules required for the task.
+- Prefer small, focused changes over broad refactoring.
+- Do not investigate unrelated potential improvements while implementing an approved task.
+- Do not run the same build, compilation, or validation command repeatedly unless code changes or a failure justify it.
+- Do not automatically execute the full integration test suite.
+- Prefer targeted Gradle tasks and relevant compilation checks.
+- Avoid unnecessary intermediate reports. Provide concise progress updates only when they communicate a relevant finding, decision, blocker, or completed milestone.
+
+### Response Format
+
+- Keep progress reports concise and factual.
+- Summarize only relevant changes, decisions, and validation results.
+- For code reviews, prioritize actionable findings over lengthy descriptions.
+- Do not repeat the task requirements or project instructions in the final report.
+- Clearly distinguish verified facts, assumptions, and recommendations.
+- Report only tests and commands that were actually executed.
