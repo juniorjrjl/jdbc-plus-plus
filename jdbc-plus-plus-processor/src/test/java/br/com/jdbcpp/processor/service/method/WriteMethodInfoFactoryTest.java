@@ -46,7 +46,12 @@ class WriteMethodInfoFactoryTest {
             Class<? extends MethodInfo> expectedType,
             boolean expectedReturnRowsAffected,
             boolean useCustomException
-    ) {}
+    ) {
+        @Override
+        public String toString() {
+            return description;
+        }
+    }
 
     @ProcessingEnv
     private ProcessingEnvironment processingEnv;
@@ -67,7 +72,7 @@ class WriteMethodInfoFactoryTest {
         );
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0}")
     @MethodSource
     void shouldCreateWriteMethod(final TestCase testCase) {
         final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
@@ -92,6 +97,7 @@ class WriteMethodInfoFactoryTest {
             final var result = factory.create(builder, command, packException);
 
             final var expectedPackException = testCase.useCustomException() ? customException : sqlException;
+            assertThat(result).isInstanceOf(testCase.expectedType());
             assertThat(result.getPackException()).isEqualTo(expectedPackException);
             assertThat(result.getStatement()).isEqualTo(statementInfo);
 

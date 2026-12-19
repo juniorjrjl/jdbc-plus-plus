@@ -48,35 +48,41 @@ class JDBCUtilTest {
         assertThat(result).isEqualTo(expected);
     }
 
-    private static Stream<Arguments> shouldGetResultSetGetter() {
+    private static Stream<Arguments> resultSetGetterArguments(final String expectedVarName) {
         return Stream.of(
-                Arguments.of(int.class, "rsFieldName"),
-                Arguments.of(Integer.class, "rsFieldName"),
-                Arguments.of(long.class, "rsFieldName"),
-                Arguments.of(Long.class, "rsFieldName"),
-                Arguments.of(double.class, "rsFieldName"),
-                Arguments.of(Double.class, "rsFieldName"),
-                Arguments.of(float.class, "rsFieldName"),
-                Arguments.of(Float.class, "rsFieldName"),
-                Arguments.of(boolean.class, "rsFieldName"),
-                Arguments.of(Boolean.class, "rsFieldName"),
-                Arguments.of(short.class, "rsFieldName"),
-                Arguments.of(Short.class, "rsFieldName"),
-                Arguments.of(byte.class, "rsFieldName"),
-                Arguments.of(Byte.class, "rsFieldName"),
-                Arguments.of(String.class, "rsFieldName"),
-                Arguments.of(BigDecimal.class, "rsFieldName"),
-                Arguments.of(Date.class, "rsFieldName"),
-                Arguments.of(Time.class, "rsFieldName"),
-                Arguments.of(Timestamp.class, "rsFieldName"),
-                Arguments.of(byte[].class, "rsFieldName"),
-                Arguments.of(UUID.class, "rsFieldName")
+                Arguments.of(int.class, expectedVarName, "rs.getInt(\"column\")"),
+                Arguments.of(Integer.class, expectedVarName, "rs.getInt(\"column\")"),
+                Arguments.of(long.class, expectedVarName, "rs.getLong(\"column\")"),
+                Arguments.of(Long.class, expectedVarName, "rs.getLong(\"column\")"),
+                Arguments.of(double.class, expectedVarName, "rs.getDouble(\"column\")"),
+                Arguments.of(Double.class, expectedVarName, "rs.getDouble(\"column\")"),
+                Arguments.of(float.class, expectedVarName, "rs.getFloat(\"column\")"),
+                Arguments.of(Float.class, expectedVarName, "rs.getFloat(\"column\")"),
+                Arguments.of(boolean.class, expectedVarName, "rs.getBoolean(\"column\")"),
+                Arguments.of(Boolean.class, expectedVarName, "rs.getBoolean(\"column\")"),
+                Arguments.of(short.class, expectedVarName, "rs.getShort(\"column\")"),
+                Arguments.of(Short.class, expectedVarName, "rs.getShort(\"column\")"),
+                Arguments.of(byte.class, expectedVarName, "rs.getByte(\"column\")"),
+                Arguments.of(Byte.class, expectedVarName, "rs.getByte(\"column\")"),
+                Arguments.of(String.class, expectedVarName, "rs.getString(\"column\")"),
+                Arguments.of(BigDecimal.class, expectedVarName, "rs.getBigDecimal(\"column\")"),
+                Arguments.of(Date.class, expectedVarName, "rs.getDate(\"column\")"),
+                Arguments.of(Time.class, expectedVarName, "rs.getTime(\"column\")"),
+                Arguments.of(Timestamp.class, expectedVarName, "rs.getTimestamp(\"column\")"),
+                Arguments.of(byte[].class, expectedVarName, "rs.getBytes(\"column\")"),
+                Arguments.of(UUID.class, expectedVarName, "rs.getObject(\"column\", java.util.UUID.class)")
         );
+    }
+
+    private static Stream<Arguments> shouldGetResultSetGetter() {
+        return resultSetGetterArguments("rsFieldName");
     }
 
     @ParameterizedTest
     @MethodSource
-    void shouldGetResultSetGetter(final Class<?> type, final String expectedVarName) {
+    void shouldGetResultSetGetter(final Class<?> type,
+                                  final String expectedVarName,
+                                  final String expectedExpression) {
         final var builder = MethodSpec.methodBuilder("testMethod");
         final var result = JDBCUtil.getResultSetGetter(
                 TypeName.get(type),
@@ -87,37 +93,19 @@ class JDBCUtilTest {
                 builder
         );
         assertThat(result).isEqualTo(expectedVarName);
+        assertThat(builder.build().toString())
+                .contains("final var " + expectedVarName + " = " + expectedExpression + ";");
     }
 
     private static Stream<Arguments> shouldGetResultSetGetterWithoutPrefix() {
-        return Stream.of(
-                Arguments.of(int.class, "fieldName"),
-                Arguments.of(Integer.class, "fieldName"),
-                Arguments.of(long.class, "fieldName"),
-                Arguments.of(Long.class, "fieldName"),
-                Arguments.of(double.class, "fieldName"),
-                Arguments.of(Double.class, "fieldName"),
-                Arguments.of(float.class, "fieldName"),
-                Arguments.of(Float.class, "fieldName"),
-                Arguments.of(boolean.class, "fieldName"),
-                Arguments.of(Boolean.class, "fieldName"),
-                Arguments.of(short.class, "fieldName"),
-                Arguments.of(Short.class, "fieldName"),
-                Arguments.of(byte.class, "fieldName"),
-                Arguments.of(Byte.class, "fieldName"),
-                Arguments.of(String.class, "fieldName"),
-                Arguments.of(BigDecimal.class, "fieldName"),
-                Arguments.of(Date.class, "fieldName"),
-                Arguments.of(Time.class, "fieldName"),
-                Arguments.of(Timestamp.class, "fieldName"),
-                Arguments.of(byte[].class, "fieldName"),
-                Arguments.of(UUID.class, "fieldName")
-        );
+        return resultSetGetterArguments("fieldName");
     }
 
     @ParameterizedTest
     @MethodSource
-    void shouldGetResultSetGetterWithoutPrefix(final Class<?> type, final String expectedVarName) {
+    void shouldGetResultSetGetterWithoutPrefix(final Class<?> type,
+                                               final String expectedVarName,
+                                               final String expectedExpression) {
         final var builder = MethodSpec.methodBuilder("testMethod");
         final var result = JDBCUtil.getResultSetGetter(
                 TypeName.get(type),
@@ -128,6 +116,8 @@ class JDBCUtilTest {
                 builder
         );
         assertThat(result).isEqualTo(expectedVarName);
+        assertThat(builder.build().toString())
+                .contains("final var " + expectedVarName + " = " + expectedExpression + ";");
     }
 
 }
