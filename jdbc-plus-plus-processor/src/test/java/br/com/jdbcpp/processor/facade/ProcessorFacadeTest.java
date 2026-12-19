@@ -1,7 +1,9 @@
 package br.com.jdbcpp.processor.facade;
 
 import br.com.jdbcpp.api.DAO;
-import br.com.jdbcpp.api.method.read.Query;
+import br.com.jdbcpp.processor.dto.DAOImplInfo;
+import br.com.jdbcpp.processor.dto.constructor.ConstructorInfo;
+import br.com.jdbcpp.processor.dto.constructor.ConstructorParamInfo;
 import br.com.jdbcpp.processor.dto.method.InsertMethod;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
 import br.com.jdbcpp.processor.exception.InvalidDAOException;
@@ -13,6 +15,7 @@ import br.com.jdbcpp.processor.service.validation.DAOValidator;
 import com.palantir.javapoet.JavaFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import util.extension.Fixture;
@@ -25,18 +28,21 @@ import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.util.Elements;
+import javax.lang.model.util.ElementFilter;
+import javax.sql.DataSource;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static java.util.Objects.isNull;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith({MockitoExtension.class, MicroProcessorExtension.class})
@@ -48,8 +54,6 @@ class ProcessorFacadeTest {
 
     @Mock
     private RoundEnvironment roundEnv;
-    @Mock
-    private Elements elements;
     @Mock
     private DAOValidator daoValidator;
     @Mock
@@ -67,28 +71,83 @@ class ProcessorFacadeTest {
     private TypeElement fixture;
 
     @Test
-    void shouldProcessDAOSuccessfully() throws Exception {
+    void shouldProcessInterfaceDAOSuccessfully() throws Exception {
         final var daoElement = fixture;
+        final var findByIdMethod = getMethod("findById");
+        final var insertMethod = getMethod("insert");
+        final var expectedSelect = mock(SelectNullableMethodInfo.class);
+        final var expectedInsert = mock(InsertMethod.class);
         final var facade = createFacade();
 
         doReturn(Set.of(daoElement)).when(roundEnv).getElementsAnnotatedWith(DAO.class);
         when(daoValidator.validateAndResolve(daoElement)).thenReturn(Optional.empty());
-        when(methodInfoDelegator.build(any())).thenAnswer(invocation -> {
-            if (isNull(invocation.getArgument(0, ExecutableElement.class).getAnnotation(Query.class))){
-                return mock(SelectNullableMethodInfo.class);
-            } else {
-                return  mock(InsertMethod.class);
-            }
-        });
+        when(methodInfoDelegator.build(findByIdMethod)).thenReturn(expectedSelect);
+        when(methodInfoDelegator.build(insertMethod)).thenReturn(expectedInsert);
         final var javaFile = mock(JavaFile.class);
         when(daoGenerator.build(any())).thenReturn(javaFile);
-        doNothing().when(javaFile).writeTo(filer);
 
         facade.process();
 
         verify(daoValidator).validateAndResolve(daoElement);
-        verify(methodInfoDelegator, times(2)).build(any());
-        verify(daoGenerator).build(any());
+        verifyNoInteractions(constructorFactory);
+        final var methodCaptor = ArgumentCaptor.forClass(ExecutableElement.class);
+        verify(methodInfoDelegator, times(2)).build(methodCaptor.capture());
+        assertThat(methodCaptor.getAllValues())
+                .extracting(method -> method.getSimpleName().toString())
+                .containsExactly("findById", "insert");
+        final var daoImplInfoCaptor = ArgumentCaptor.forClass(DAOImplInfo.class);
+        verify(daoGenerator).build(daoImplInfoCaptor.capture());
+        final var daoImplInfo = daoImplInfoCaptor.getValue();
+
+        assertThat(daoImplInfo.name()).isEqualTo("com.example.ProcessorFacadeTest");
+        assertThat(daoImplInfo.packageName()).isEqualTo("com.example");
+        assertThat(daoImplInfo.constructor()).isNull();
+        assertThat(daoImplInfo.methods()).containsExactly(expectedSelect, expectedInsert);
+        assertThat(daoImplInfo.annotations())
+                .extracting(annotation -> ((TypeElement) annotation.getAnnotationType().asElement())
+                        .getQualifiedName().toString())
+                .containsExactly("java.lang.Deprecated");
+        verify(javaFile).writeTo(filer);
+    }
+
+    @Test
+    void shouldProcessAbstractDAOSuccessfully() throws Exception {
+        final var daoElement = processingEnv.getElementUtils()
+                .getTypeElement("com.example.ProcessorFacadeTest.ProcessorFacadeTestAbstractDAO");
+        final var constructor = ElementFilter.constructorsIn(daoElement.getEnclosedElements()).getFirst();
+        final var findByIdMethod = getMethod(daoElement, "findById");
+        final var expectedSelect = mock(SelectNullableMethodInfo.class);
+        final var dataSourceType = processingEnv.getElementUtils()
+                .getTypeElement(DataSource.class.getCanonicalName())
+                .asType();
+        final var expectedConstructor = new ConstructorInfo(List.of(
+                new ConstructorParamInfo("dataSource", dataSourceType, List.of())
+        ));
+        final var facade = createFacade();
+
+        doReturn(Set.of(daoElement)).when(roundEnv).getElementsAnnotatedWith(DAO.class);
+        when(daoValidator.validateAndResolve(daoElement)).thenReturn(Optional.of(constructor));
+        when(constructorFactory.build(constructor)).thenReturn(expectedConstructor);
+        when(methodInfoDelegator.build(findByIdMethod)).thenReturn(expectedSelect);
+        final var javaFile = mock(JavaFile.class);
+        when(daoGenerator.build(any())).thenReturn(javaFile);
+
+        facade.process();
+
+        verify(daoValidator).validateAndResolve(daoElement);
+        verify(constructorFactory).build(constructor);
+        verify(methodInfoDelegator).build(findByIdMethod);
+        final var daoImplInfoCaptor = ArgumentCaptor.forClass(DAOImplInfo.class);
+        verify(daoGenerator).build(daoImplInfoCaptor.capture());
+        final var daoImplInfo = daoImplInfoCaptor.getValue();
+
+        assertThat(daoImplInfo.name())
+                .isEqualTo("com.example.ProcessorFacadeTest.ProcessorFacadeTestAbstractDAO");
+        assertThat(daoImplInfo.packageName()).isEqualTo("com.example");
+        assertThat(daoImplInfo.constructor()).isEqualTo(expectedConstructor);
+        assertThat(daoImplInfo.methods()).containsExactly(expectedSelect);
+        assertThat(daoImplInfo.annotations()).isEmpty();
+        verify(javaFile).writeTo(filer);
     }
 
     @Test
@@ -103,7 +162,7 @@ class ProcessorFacadeTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenDAOHasNoAnnotatedMethods() throws InvalidDAOException {
+    void shouldThrowExceptionWhenDAOHasNoAnnotatedMethods() throws Exception {
         final var daoElement = processingEnv.getElementUtils()
                 .getTypeElement("com.example.ProcessorFacadeTest.ProcessorFacadeTestNoMethods");
         final var facade = createFacade();
@@ -115,6 +174,21 @@ class ProcessorFacadeTest {
                 .hasMessage(
                         "DAO interface com.example.ProcessorFacadeTest.ProcessorFacadeTestNoMethods must have at least one method annotated with @Query or @Commnad"
                 );
+
+        verify(methodInfoDelegator, never()).build(any());
+        verifyNoInteractions(daoGenerator);
+    }
+
+    private ExecutableElement getMethod(final String methodName) {
+        return getMethod(fixture, methodName);
+    }
+
+    private static ExecutableElement getMethod(final TypeElement typeElement, final String methodName) {
+        return ElementFilter.methodsIn(typeElement.getEnclosedElements())
+                .stream()
+                .filter(method -> method.getSimpleName().contentEquals(methodName))
+                .findFirst()
+                .orElseThrow();
     }
 
     private ProcessorFacade createFacade() {
