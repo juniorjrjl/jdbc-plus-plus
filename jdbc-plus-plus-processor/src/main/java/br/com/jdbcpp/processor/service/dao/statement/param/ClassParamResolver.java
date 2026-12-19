@@ -76,7 +76,9 @@ public class ClassParamResolver implements StatementParamResolver {
             methodBuilder.addStatement(preStatementAppend, ")");
             methodBuilder.addStatement(preStatementAppend, sqlStatement.removeFirst());
         }
-        methodBuilder.addStatement(preStatementAppend, sqlStatement.removeFirst());
+        if (!sqlStatement.isEmpty()) {
+            methodBuilder.addStatement(preStatementAppend, sqlStatement.removeFirst());
+        }
     }
 
     private List<ParamInfo> getParams(final String queryParamName) {
