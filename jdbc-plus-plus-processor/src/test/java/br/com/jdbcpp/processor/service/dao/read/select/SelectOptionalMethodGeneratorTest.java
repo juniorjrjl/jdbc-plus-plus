@@ -4,6 +4,7 @@ import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.ParamKind;
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.QueryType;
+import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectOptionalMethodInfo;
@@ -202,6 +203,47 @@ class SelectOptionalMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateOptionalSelectMethodWithFullColumnMap() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectOptionalUser");
+        final var operationCustomize = new OperationCustomize(null, null, "mapUser", List.of(), List.of());
+        final var methodInfo = createOptionalMethod(
+                "selectOptionalUser",
+                optionalElementType(fixtureMethod),
+                List.of(),
+                statement("SELECT id FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(),
+                operationCustomize
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUser()
+                    throws java.sql.SQLException {
+                  final var statement = "SELECT id FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var model = mapUser(rs);
+                      return java.util.Optional.of(model);
+                    } else {
+                      return java.util.Optional.empty();
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private SelectOptionalMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -223,6 +265,27 @@ class SelectOptionalMethodGeneratorTest {
             final StatementInfo statement,
             final TypeMirror packException,
             final List<SelectReturnStrategy<?>> strategies) {
+        return createOptionalMethod(
+                name,
+                returnType,
+                params,
+                statement,
+                packException,
+                ResultBuildStrategyType.CONSTRUCTOR,
+                strategies,
+                null
+        );
+    }
+
+    private SelectOptionalMethodInfo createOptionalMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final StatementInfo statement,
+            final TypeMirror packException,
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies,
+            final OperationCustomize operationCustomize) {
         final var optionalElement = processingEnv.getElementUtils()
                 .getTypeElement(Optional.class.getCanonicalName());
         final var containerReturnType = processingEnv.getTypeUtils().getDeclaredType(
@@ -237,9 +300,10 @@ class SelectOptionalMethodGeneratorTest {
                 .withStatement(statement)
                 .withPackException(packException)
                 .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
                 .asReadType(QueryType.OPTIONAL);
         return builder
-                .withStrategyType(ResultBuildStrategyType.CONSTRUCTOR)
+                .withStrategyType(strategyType)
                 .withContainerReturnTypeMirror(containerReturnType)
                 .withStrategies(strategies)
                 .build();

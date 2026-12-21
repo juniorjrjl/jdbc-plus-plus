@@ -240,7 +240,7 @@ class InsertMethodGeneratorTest {
     void shouldUseResultSetMapForGeneratedKey() {
         final var sqlException = type(SQLException.class);
         final var fixtureMethod = getMethod("insertUserWithResultSetMap");
-        final var operationCustomize = new OperationCustomize(null, "toUUID", List.of(), List.of());
+        final var operationCustomize = new OperationCustomize(null, "toUUID", null, List.of(), List.of());
         final var methodInfo = createInsertMethod(
                 "insertUserWithResultSetMap",
                 fixtureMethod.getReturnType(),
@@ -273,6 +273,54 @@ class InsertMethodGeneratorTest {
                     try (final var generatedKeys = stmt.getGeneratedKeys()) {
                       if (generatedKeys.next()) {
                         return toUUID(generatedKeys, 1);
+                      } else {
+                        throw new java.lang.IllegalStateException("Generated keys not found");
+                      }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldUseFullColumnMapForGeneratedKey() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("insertUserFullMap");
+        final var operationCustomize = new OperationCustomize(null, null, "mapInserted", List.of(), List.of());
+        final var methodInfo = createInsertMethod(
+                "insertUserFullMap",
+                fixtureMethod.getReturnType(),
+                List.of(simpleParam("name", fixtureMethod)),
+                statement(
+                        "INSERT INTO users (name) VALUES (?)",
+                        List.of(StatementParam.simple("name"))
+                ),
+                sqlException,
+                false,
+                List.of("id"),
+                null,
+                operationCustomize
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.lang.Object insertUserFullMap(final java.lang.String name) throws
+                    java.sql.SQLException {
+                  final var statement = "INSERT INTO users (name) VALUES (?)";
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = conn.prepareStatement(statement, new String[] { "id" }))
+                   {
+                    var paramIndex = 1;
+                    stmt.setString(paramIndex++, name);
+                    stmt.executeUpdate();
+                    try (final var generatedKeys = stmt.getGeneratedKeys()) {
+                      if (generatedKeys.next()) {
+                        return mapInserted(generatedKeys);
                       } else {
                         throw new java.lang.IllegalStateException("Generated keys not found");
                       }

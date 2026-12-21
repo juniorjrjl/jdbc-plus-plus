@@ -12,11 +12,13 @@ import br.com.jdbcpp.processor.exception.MoreParamsThanStatementNeedException;
 import br.com.jdbcpp.processor.service.method.customization.CustomizationFactory;
 import br.com.jdbcpp.processor.service.parameter.ParamPathExtractor;
 import br.com.jdbcpp.processor.service.parameter.ParameterInfoDelegator;
+import br.com.jdbcpp.processor.service.validation.CustomizationValidator;
 import br.com.jdbcpp.processor.service.validation.MethodValidator;
 import br.com.jdbcpp.processor.util.AnnotationUtil;
 import br.com.jdbcpp.processor.util.TypeUtil;
 
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -33,19 +35,22 @@ public class MethodInfoDelegator {
     private final MethodValidator methodValidator;
     private final ReadMethodInfoFactory readMethodInfoFactory;
     private final TypeUtil typeUtil;
+    private final CustomizationValidator customizationValidator;
 
     public MethodInfoDelegator(final ParameterInfoDelegator parameterInfoDelegator,
                                final ParamPathExtractor paramPathExtractor,
                                final WriteMethodInfoFactory writeMethodInfoFactory,
                                final MethodValidator methodValidator,
                                final ReadMethodInfoFactory readMethodInfoFactory,
-                               final TypeUtil typeUtil) {
+                               final TypeUtil typeUtil,
+                               final CustomizationValidator customizationValidator) {
         this.parameterInfoDelegator = parameterInfoDelegator;
         this.paramPathExtractor = paramPathExtractor;
         this.writeMethodInfoFactory = writeMethodInfoFactory;
         this.methodValidator = methodValidator;
         this.readMethodInfoFactory = readMethodInfoFactory;
         this.typeUtil = typeUtil;
+        this.customizationValidator = customizationValidator;
     }
 
     public MethodInfo build(final ExecutableElement method) throws InvalidInputParamException,
@@ -80,14 +85,22 @@ public class MethodInfoDelegator {
 
         final MethodInfo methodInfo;
 
+        final var fullColumnMap = nonNull(operationCustomize) && nonNull(operationCustomize.fullColumnMap());
+
         if (nonNull(command)){
-            methodInfo = buildWriteMethod(builder, method, command);
+            methodInfo = buildWriteMethod(builder, method, command, fullColumnMap);
         } else {
             final var packException = typeUtil.getTypeMirrorFromClass(query::packException);
             methodInfo = readMethodInfoFactory.create(builder, method, query, packException);
             methodValidator.validateReadReturn(method);
         }
 
+        customizationValidator.validateFullColumnMap(
+                method,
+                (TypeElement) method.getEnclosingElement(),
+                methodInfo.getReturnType(),
+                operationCustomize
+        );
         methodValidator.validateParams(
                 method,
                 methodInfo.getParams(),
@@ -103,7 +116,8 @@ public class MethodInfoDelegator {
 
     private MethodInfo buildWriteMethod(final MethodInfo.MethodInfoBuilder builder,
                                         final ExecutableElement method,
-                                        final Command command
+                                        final Command command,
+                                        final boolean fullColumnMap
     ) throws InvalidMethodSignatureException{
         final var packException = typeUtil.getTypeMirrorFromClass(command::packException);
         final var methodInfo = writeMethodInfoFactory.create(
@@ -120,7 +134,8 @@ public class MethodInfoDelegator {
                 method,
                 receivedClassType,
                 command.returnRowsAffected(),
-                command.commandType()
+                command.commandType(),
+                fullColumnMap
         );
         return methodInfo;
     }

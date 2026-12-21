@@ -4,6 +4,7 @@ import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.ParamKind;
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.QueryType;
+import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectOptionalMethodInfo;
@@ -343,6 +344,49 @@ class SelectCollectionMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateListSelectMethodWithFullColumnMap() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("listUsers");
+        final var operationCustomize = new OperationCustomize(null, null, "mapUser", List.of(), List.of());
+        final var methodInfo = createCollectionMethod(
+                "listUsers",
+                collectionElementType(fixtureMethod),
+                List.class,
+                List.class,
+                List.of(),
+                statement("SELECT id FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(),
+                operationCustomize
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsers() throws
+                    java.sql.SQLException {
+                  final var statement = "SELECT id FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    final java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> result = new java.util.ArrayList<>();
+                    while (rs.next()) {
+                      final var model = mapUser(rs);
+                      result.add(model);
+                    }
+                    return result;
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private SelectCollectionMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -373,6 +417,31 @@ class SelectCollectionMethodGeneratorTest {
             final TypeMirror packException,
             final ResultBuildStrategyType strategyType,
             final List<SelectReturnStrategy<?>> strategies) {
+        return createCollectionMethod(
+                name,
+                elementReturnType,
+                containerClass,
+                instanceContainerClass,
+                params,
+                statement,
+                packException,
+                strategyType,
+                strategies,
+                null
+        );
+    }
+
+    private SelectCollectionMethodInfo createCollectionMethod(
+            final String name,
+            final TypeMirror elementReturnType,
+            final Class<?> containerClass,
+            final Class<?> instanceContainerClass,
+            final List<ParamInfo> params,
+            final StatementInfo statement,
+            final TypeMirror packException,
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies,
+            final OperationCustomize operationCustomize) {
         final SelectCollectionMethodInfo.SelectCollectionMethodInfoBuilder builder = MethodInfo.builder()
                 .withName(name)
                 .withReturnType(elementReturnType)
@@ -381,6 +450,7 @@ class SelectCollectionMethodGeneratorTest {
                 .withStatement(statement)
                 .withPackException(packException)
                 .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
                 .asReadType(QueryType.COLLECTION);
         return builder
                 .withStrategyType(strategyType)

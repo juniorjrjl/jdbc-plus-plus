@@ -1,5 +1,6 @@
 package br.com.jdbcpp.processor.service.method;
 
+import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
@@ -94,6 +95,12 @@ public class ReadMethodInfoFactory {
                     .withContainerReturnTypeMirror(analysis.containerType());
         } else {
             selectMethodInfoBuilder = methodInfoBuilder.asReadType(NULLABLE);
+        }
+
+        if (nonNull(method.getAnnotation(FullColumnMap.class))) {
+            return selectMethodInfoBuilder
+                    .withStrategyType(SIMPLE_RESULT)
+                    .build();
         }
 
         return needStrategyToSelectReturn(analysis.resultType()) ?

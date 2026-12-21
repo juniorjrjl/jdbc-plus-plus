@@ -57,7 +57,7 @@ class SelectResultUsingConstructorTest {
     @Test
     void shouldBuildConstructorWithEmptyColumnMapRanges() {
         final var strategies = List.of(strategy("id", type(String.class), null));
-        final var operationCustomize = new OperationCustomize(null, null, List.of(), List.of());
+        final var operationCustomize = new OperationCustomize(null, null, null, List.of(), List.of());
         final var methodBuilder = methodBuilder();
 
         new SelectResultUsingConstructor().build(
@@ -109,6 +109,7 @@ class SelectResultUsingConstructorTest {
         final var operationCustomize = new OperationCustomize(
                 null,
                 null,
+                null,
                 List.of(),
                 List.of(new ColumnMapRangeInfo("mapUser", 2, 3))
         );
@@ -143,6 +144,7 @@ class SelectResultUsingConstructorTest {
         final var operationCustomize = new OperationCustomize(
                 null,
                 null,
+                null,
                 List.of(),
                 List.of(new ColumnMapRangeInfo("mapUser", 1, 2))
         );
@@ -174,6 +176,7 @@ class SelectResultUsingConstructorTest {
                 strategy("name", type(String.class), null)
         );
         final var operationCustomize = new OperationCustomize(
+                null,
                 null,
                 null,
                 List.of(),

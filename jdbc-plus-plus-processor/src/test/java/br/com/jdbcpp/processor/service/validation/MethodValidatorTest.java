@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import util.extension.Fixture;
@@ -93,7 +94,8 @@ class MethodValidatorTest {
                         method,
                         null,
                         true,
-                        commandType
+                        commandType,
+                        false
                 ));
     }
 
@@ -116,7 +118,8 @@ class MethodValidatorTest {
                 method,
                 null,
                 true,
-                commandType
+                commandType,
+                false
                 ))
                 .isInstanceOf(InvalidMethodSignatureException.class)
                 .hasMessageContaining("is defined to return rows affected, but return is not int or long");
@@ -148,7 +151,8 @@ class MethodValidatorTest {
                         method,
                         receivedClassType,
                         false,
-                        commandType
+                        commandType,
+                        false
                         )
         );
     }
@@ -163,7 +167,8 @@ class MethodValidatorTest {
                 method,
                 null,
                 false,
-                CommandType.INSERT
+                CommandType.INSERT,
+                false
         )).doesNotThrowAnyException();
     }
 
@@ -177,7 +182,8 @@ class MethodValidatorTest {
                 method,
                 null,
                 false,
-                CommandType.UPDATE
+                CommandType.UPDATE,
+                false
         ))
                 .isInstanceOf(InvalidMethodSignatureException.class)
                 .hasMessageContaining("without rowsAffected must return void or the received class type");
@@ -193,10 +199,58 @@ class MethodValidatorTest {
                 method,
                 receivedClassType,
                 false,
-                CommandType.DELETE
+                CommandType.DELETE,
+                false
         ))
                 .isInstanceOf(InvalidMethodSignatureException.class)
                 .hasMessageContaining("(DELETE) without rowsAffected must return void");
+    }
+
+    @ParameterizedTest
+    @EnumSource(CommandType.class)
+    void shouldAllowMappedReturnWhenFullColumnMapIsTrue(final CommandType commandType) {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningString");
+
+        assertThatNoException().isThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                null,
+                false,
+                commandType,
+                true
+        ));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFullColumnMapReturnsVoid() {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningVoid");
+
+        assertThatThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                null,
+                false,
+                CommandType.INSERT,
+                true
+        ))
+                .isInstanceOf(InvalidMethodSignatureException.class)
+                .hasMessageContaining("@FullColumnMap must not return void");
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFullColumnMapUsesReturnRowsAffected() {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningString");
+
+        assertThatThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                null,
+                true,
+                CommandType.INSERT,
+                true
+        ))
+                .isInstanceOf(InvalidMethodSignatureException.class)
+                .hasMessageContaining("@FullColumnMap must not use returnRowsAffected = true");
     }
 
     @ParameterizedTest

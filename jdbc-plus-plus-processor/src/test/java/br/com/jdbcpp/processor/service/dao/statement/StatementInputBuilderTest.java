@@ -66,7 +66,7 @@ class StatementInputBuilderTest {
                 List.of("INSERT INTO users (name) VALUES (?)"),
                 List.of(StatementParam.simple("name"))
         );
-        final var operationCustomize = new OperationCustomize(null, null, List.of(), List.of());
+        final var operationCustomize = new OperationCustomize(null, null, null, List.of(), List.of());
         final var methodBuilder = methodBuilder();
 
         createBuilder().build(
@@ -92,6 +92,7 @@ class StatementInputBuilderTest {
         final var idParam = simpleParam("id", type(Long.class), "id", "id");
         final var operationCustomize = new OperationCustomize(
                 "insertData",
+                null,
                 null,
                 List.of(),
                 List.of()
@@ -124,6 +125,7 @@ class StatementInputBuilderTest {
         final var nameParam = simpleParam("name", type(String.class), "name", "name");
         final var ageParam = simpleParam("age", type(Integer.class), "age", "age");
         final var operationCustomize = new OperationCustomize(
+                null,
                 null,
                 null,
                 List.of(new InputMapRangeInfo("insertRange", 2, 3)),
@@ -228,6 +230,7 @@ class StatementInputBuilderTest {
     void shouldRejectInvalidInputMapRange() {
         final var idParam = simpleParam("id", type(Long.class), "id", "id");
         final var operationCustomize = new OperationCustomize(
+                null,
                 null,
                 null,
                 List.of(new InputMapRangeInfo("insertRange", 2, 1)),

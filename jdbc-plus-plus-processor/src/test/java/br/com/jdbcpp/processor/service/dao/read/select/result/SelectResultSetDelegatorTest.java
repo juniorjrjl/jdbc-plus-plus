@@ -4,6 +4,7 @@ import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.ParamKind;
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.QueryType;
+import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
 import br.com.jdbcpp.processor.dto.result.ConstructorStrategy;
@@ -129,6 +130,44 @@ class SelectResultSetDelegatorTest {
                 """);
     }
 
+    @Test
+    void shouldDelegateToFullColumnMapForSingleResult() {
+        final var operationCustomize = new OperationCustomize(null, null, "mapUser", List.of(), List.of());
+        final var resultSetInfo = nullableMethod(
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(),
+                type("com.example.SelectResultSetDelegatorTest.User"),
+                operationCustomize
+        );
+        final var methodBuilder = methodBuilder();
+
+        createDelegator().build(resultSetInfo, "model", "rs", methodBuilder);
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var model = mapUser(rs);
+                }
+                """);
+    }
+
+    @Test
+    void shouldDelegateToFullColumnMapForCollectionResult() {
+        final var operationCustomize = new OperationCustomize(null, null, "mapUser", List.of(), List.of());
+        final var resultSetInfo = collectionMethod(
+                List.of(),
+                operationCustomize
+        );
+        final var methodBuilder = methodBuilder();
+
+        createDelegator().build(resultSetInfo, "model", "rs", methodBuilder);
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var model = mapUser(rs);
+                }
+                """);
+    }
+
     private SelectResultSetDelegator createDelegator() {
         return new SelectResultSetDelegator(
                 new SelectResultUsingConstructor(),
@@ -151,6 +190,43 @@ class SelectResultSetDelegatorTest {
         return builder
                 .withStrategyType(strategyType)
                 .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectNullableMethodInfo nullableMethod(final ResultBuildStrategyType strategyType,
+                                                    final List<SelectReturnStrategy<?>> strategies,
+                                                    final TypeMirror returnType,
+                                                    final OperationCustomize operationCustomize) {
+        final SelectNullableMethodInfo.SelectNullableMethodInfoBuilder builder = MethodInfo.builder()
+                .withName("selectUser")
+                .withReturnType(returnType)
+                .withStatement(new StatementInfo(List.of("SELECT id FROM users"), List.of()))
+                .withPackException(type(SQLException.class))
+                .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
+                .asReadType(QueryType.NULLABLE);
+        return builder
+                .withStrategyType(strategyType)
+                .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectCollectionMethodInfo collectionMethod(final List<SelectReturnStrategy<?>> strategies,
+                                                        final OperationCustomize operationCustomize) {
+        final var stringType = type(String.class);
+        final SelectCollectionMethodInfo.SelectCollectionMethodInfoBuilder builder = MethodInfo.builder()
+                .withName("selectUsers")
+                .withReturnType(stringType)
+                .withStatement(new StatementInfo(List.of("SELECT id FROM users"), List.of()))
+                .withPackException(type(SQLException.class))
+                .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
+                .asReadType(QueryType.COLLECTION);
+        return builder
+                .withStrategyType(ResultBuildStrategyType.SIMPLE_RESULT)
+                .withStrategies(strategies)
+                .withContainerReturnTypeMirror(parameterizedType(List.class, stringType))
+                .withInstanceContainer(parameterizedType(ArrayList.class, stringType))
                 .build();
     }
 

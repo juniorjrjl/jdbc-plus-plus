@@ -1,6 +1,7 @@
 package br.com.jdbcpp.dao.interfaces;
 
 import br.com.jdbcpp.api.DAO;
+import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
 import br.com.jdbcpp.dto.category.select.CategoryCustomSetterClassDTO;
@@ -12,7 +13,9 @@ import br.com.jdbcpp.dto.category.select.CategorySelectClassDTO;
 import br.com.jdbcpp.dto.category.select.CategorySelectRecordDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -254,6 +257,42 @@ public interface SelectCategoryGenerationDAO {
     CategoryCustomSetterClassDTO findCustomSetterClassByName(final String name) throws SQLException;
 
     @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @FullColumnMap("mapCategory")
+    CategorySelectClassDTO findClassByNameWithFullColumnMap(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @FullColumnMap("mapCategory")
+    Optional<CategorySelectClassDTO> findOptionalClassByNameWithFullColumnMap(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             ORDER BY id
+            """)
+    @FullColumnMap("mapCategory")
+    List<CategorySelectClassDTO> findAllClassesWithFullColumnMap() throws SQLException;
+
+    @Query(value = """
             SELECT id
               FROM categories_missing_table
             """, packException = CustomSQLException.class)
@@ -294,5 +333,15 @@ public interface SelectCategoryGenerationDAO {
              ORDER BY id
             """)
     List<CategorySelectRecordDTO> findRecordsByIdsArray(final Long[] ids) throws SQLException;
+
+    default CategorySelectClassDTO mapCategory(final ResultSet rs) throws SQLException {
+        final var category = new CategorySelectClassDTO();
+        category.setId(rs.getLong("id"));
+        category.setName(rs.getString("name"));
+        category.setPriority(rs.getLong("priority"));
+        category.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
+        category.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
+        return category;
+    }
 
 }

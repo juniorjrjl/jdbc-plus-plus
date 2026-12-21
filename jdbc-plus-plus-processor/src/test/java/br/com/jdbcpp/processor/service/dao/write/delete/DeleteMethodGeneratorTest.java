@@ -261,7 +261,7 @@ class DeleteMethodGeneratorTest {
     void shouldUseResultSetMapForGeneratedKey() {
         final var sqlException = type(SQLException.class);
         final var fixtureMethod = getMethod("deleteUserWithResultSetMap");
-        final var operationCustomize = new OperationCustomize(null, "toUUID", List.of(), List.of());
+        final var operationCustomize = new OperationCustomize(null, "toUUID", null, List.of(), List.of());
         final var methodInfo = createDeleteMethod(
                 "deleteUserWithResultSetMap",
                 fixtureMethod.getReturnType(),

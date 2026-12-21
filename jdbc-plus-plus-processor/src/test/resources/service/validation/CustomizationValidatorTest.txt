@@ -1,0 +1,119 @@
+package com.example;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+public class CustomizationValidatorTest {
+
+    public static class User {
+    }
+
+    public static class Admin extends User {
+    }
+
+    public interface InterfaceDao {
+        User find();
+
+        default User mapUser(ResultSet rs) throws SQLException {
+            return null;
+        }
+
+        default Admin mapAdmin(ResultSet rs) {
+            return null;
+        }
+
+        default Object mapObject(ResultSet rs) {
+            return null;
+        }
+
+        default Integer mapInteger(ResultSet rs) {
+            return 0;
+        }
+
+        default int mapPrimitiveInt(ResultSet rs) {
+            return 0;
+        }
+
+        default void mapVoid(ResultSet rs) {
+        }
+
+        default User mapWrongParams(ResultSet rs, int index) {
+            return null;
+        }
+
+        default User mapWrongParamType(String value) {
+            return null;
+        }
+
+        default User mapCheckedException(ResultSet rs) throws Exception {
+            return null;
+        }
+
+        default User mapIOException(ResultSet rs) throws java.io.IOException {
+            return null;
+        }
+
+        default User mapRuntimeException(ResultSet rs) throws IllegalStateException {
+            return null;
+        }
+
+        default User mapError(ResultSet rs) throws AssertionError {
+            return null;
+        }
+
+        User mapAbstract(ResultSet rs);
+
+        static User mapStatic(ResultSet rs) {
+            return null;
+        }
+
+        private User mapPrivate(ResultSet rs) {
+            return null;
+        }
+    }
+
+    public interface AbstractMapperDao {
+        User find();
+
+        User mapAbstract(ResultSet rs);
+    }
+
+    public static abstract class AbstractClassDao {
+        public User find() {
+            return null;
+        }
+
+        public User mapPublic(ResultSet rs) {
+            return null;
+        }
+
+        protected User mapProtected(ResultSet rs) {
+            return null;
+        }
+
+        User mapPackagePrivate(ResultSet rs) {
+            return null;
+        }
+
+        private User mapPrivate(ResultSet rs) {
+            return null;
+        }
+
+        public static User mapStatic(ResultSet rs) {
+            return null;
+        }
+
+        public abstract User mapAbstract(ResultSet rs);
+    }
+
+    public interface SuperDao {
+        default User mapInherited(ResultSet rs) {
+            return null;
+        }
+    }
+
+    public interface ChildDao extends SuperDao {
+        User find();
+    }
+
+}

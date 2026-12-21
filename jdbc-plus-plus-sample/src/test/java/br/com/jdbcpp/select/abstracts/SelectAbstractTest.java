@@ -316,6 +316,42 @@ abstract class SelectAbstractTest {
     }
 
     @Test
+    void selectClassUsingFullColumnMap() throws SQLException {
+        final var categoryType = CategoryTypeEnum.HEALTH;
+        insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findClassByNameWithFullColumnMap(categoryType.name());
+
+        assertClass(actual, categoryType);
+    }
+
+    @Test
+    void selectOptionalClassUsingFullColumnMap() throws SQLException {
+        final var categoryType = CategoryTypeEnum.ELECTRONIC;
+        insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findOptionalClassByNameWithFullColumnMap(categoryType.name());
+
+        assertThat(actual).isPresent()
+                .hasValueSatisfying(category -> assertClass(category, categoryType));
+    }
+
+    @Test
+    void selectAllClassesUsingFullColumnMap() throws SQLException {
+        final var firstType = CategoryTypeEnum.ELECTRONIC;
+        final var secondType = CategoryTypeEnum.FURNITURE;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllClassesWithFullColumnMap();
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategorySelectClassDTO::getName)
+                .containsExactlyInAnyOrder(firstType.name(), secondType.name());
+    }
+
+    @Test
     void selectClassUsingResultSetIndex() throws SQLException {
         final var categoryType = CategoryTypeEnum.HEALTH;
         insertCategory(categoryType);

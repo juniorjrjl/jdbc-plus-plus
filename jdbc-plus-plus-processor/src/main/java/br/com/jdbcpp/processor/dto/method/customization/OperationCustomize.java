@@ -8,6 +8,8 @@ public record OperationCustomize(
         String inputMap,
         @Nullable
         String resultSetMap,
+        @Nullable
+        String fullColumnMap,
         List<InputMapRangeInfo> inputMapRange,
         List<ColumnMapRangeInfo> columnMapRange
 ) {

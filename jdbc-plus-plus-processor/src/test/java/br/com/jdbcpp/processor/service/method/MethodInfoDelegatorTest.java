@@ -15,6 +15,7 @@ import br.com.jdbcpp.processor.dto.statement.StatementInfo;
 import br.com.jdbcpp.processor.exception.InvalidMethodSignatureException;
 import br.com.jdbcpp.processor.service.parameter.ParamPathExtractor;
 import br.com.jdbcpp.processor.service.parameter.ParameterInfoDelegator;
+import br.com.jdbcpp.processor.service.validation.CustomizationValidator;
 import br.com.jdbcpp.processor.service.validation.MethodValidator;
 import br.com.jdbcpp.processor.util.TypeUtil;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -64,6 +66,8 @@ class MethodInfoDelegatorTest {
     private ReadMethodInfoFactory readMethodInfoFactory;
     @Mock
     private TypeUtil typeUtil;
+    @Mock
+    private CustomizationValidator customizationValidator;
 
     @ProcessingEnv
     private ProcessingEnvironment processingEnv;
@@ -108,7 +112,14 @@ class MethodInfoDelegatorTest {
                 method,
                 null,
                 command.returnRowsAffected(),
-                command.commandType()
+                command.commandType(),
+                false
+        );
+        verify(customizationValidator).validateFullColumnMap(
+                method,
+                fixture,
+                methodInfo.getReturnType(),
+                null
         );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
@@ -151,7 +162,8 @@ class MethodInfoDelegatorTest {
                 method,
                 null,
                 command.returnRowsAffected(),
-                command.commandType()
+                command.commandType(),
+                false
         );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
@@ -194,7 +206,8 @@ class MethodInfoDelegatorTest {
                 method,
                 null,
                 command.returnRowsAffected(),
-                command.commandType()
+                command.commandType(),
+                false
         );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
@@ -234,6 +247,12 @@ class MethodInfoDelegatorTest {
         assertBuilderFields(builderCaptor.getValue(), "findUserById", params, classPropertyMap);
 
         verify(methodValidator).validateReadReturn(method);
+        verify(customizationValidator).validateFullColumnMap(
+                method,
+                fixture,
+                methodInfo.getReturnType(),
+                null
+        );
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
     }
@@ -285,7 +304,8 @@ class MethodInfoDelegatorTest {
                 method,
                 classParamInfo.getType(),
                 false,
-                command.commandType());
+                command.commandType(),
+                false);
         verify(methodValidator).validateParams(method, params, classPropertyMap, statementInfo.params());
         verify(methodValidator).validateExceptionThrow(method, packException);
     }
@@ -318,7 +338,8 @@ class MethodInfoDelegatorTest {
                 writeMethodInfoFactory,
                 methodValidator,
                 readMethodInfoFactory,
-                typeUtil
+                typeUtil,
+                customizationValidator
         );
     }
 

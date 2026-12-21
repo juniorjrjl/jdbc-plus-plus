@@ -34,19 +34,26 @@ class CustomizationFactoryTest {
     @Test
     void shouldCreateCustomizationWithInputMapOnly() {
         assertThat(CustomizationFactory.create(getMethod("inputMapOnly")))
-                .isEqualTo(new OperationCustomize("mapInput", null, List.of(), List.of()));
+                .isEqualTo(new OperationCustomize("mapInput", null, null, List.of(), List.of()));
     }
 
     @Test
     void shouldCreateCustomizationWithResultSetMapOnly() {
         assertThat(CustomizationFactory.create(getMethod("resultSetMapOnly")))
-                .isEqualTo(new OperationCustomize(null, "mapResult", List.of(), List.of()));
+                .isEqualTo(new OperationCustomize(null, "mapResult", null, List.of(), List.of()));
+    }
+
+    @Test
+    void shouldCreateCustomizationWithFullColumnMapOnly() {
+        assertThat(CustomizationFactory.create(getMethod("fullColumnMapOnly")))
+                .isEqualTo(new OperationCustomize(null, null, "mapFullColumn", List.of(), List.of()));
     }
 
     @Test
     void shouldSortInputMapRangesByStart() {
         assertThat(CustomizationFactory.create(getMethod("sortedInputMapRanges")))
                 .isEqualTo(new OperationCustomize(
+                        null,
                         null,
                         null,
                         List.of(
@@ -63,6 +70,7 @@ class CustomizationFactoryTest {
                 .isEqualTo(new OperationCustomize(
                         null,
                         null,
+                        null,
                         List.of(),
                         List.of(
                                 new ColumnMapRangeInfo("columnOne", 1, 1),
@@ -77,6 +85,7 @@ class CustomizationFactoryTest {
                 .isEqualTo(new OperationCustomize(
                         "mapAll",
                         "resultAll",
+                        null,
                         List.of(new InputMapRangeInfo("rangeAll", 2, 2)),
                         List.of(new ColumnMapRangeInfo("columnAll", 1, 1))
                 ));

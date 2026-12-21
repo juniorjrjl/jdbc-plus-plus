@@ -1,5 +1,6 @@
 package com.example;
 
+import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
@@ -32,6 +33,10 @@ public interface ReadMethodInfoFactoryTest {
 
     @Query("SELECT users FROM users WHERE id = :id:")
     User findUserById(Long id);
+
+    @Query("SELECT users FROM users")
+    @FullColumnMap("mapUser")
+    User findUserWithFullColumnMap();
 
     @Query("SELECT users FROM users WHERE name = :name:")
     List<User> findUsersByName(String name);

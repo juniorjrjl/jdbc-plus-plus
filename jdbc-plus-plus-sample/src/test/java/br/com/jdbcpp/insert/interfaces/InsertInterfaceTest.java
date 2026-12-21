@@ -136,6 +136,20 @@ abstract class InsertInterfaceTest {
     }
 
     @Test
+    void insertSimpleParamsReturnRecordWithFullColumnMap() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var createdAt = OffsetDateTime.ofInstant(customFaker.timeAndDate().past(), UTC);
+        final var updatedAt = OffsetDateTime.ofInstant(customFaker.timeAndDate().past(), UTC);
+
+        final var actual = insertCategoryDAO.insertFixDataReturnIdWithFullColumnMap(name, createdAt, updatedAt);
+        final var inserted = selectCategoryDAO.findById(actual);
+
+        assertThat(inserted.name()).isEqualTo(name);
+        assertThat(inserted.createdAt()).isNotNull();
+        assertThat(inserted.updatedAt()).isNotNull();
+    }
+
+    @Test
     void insertEnumIntAndStringValues() throws SQLException {
         final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
 

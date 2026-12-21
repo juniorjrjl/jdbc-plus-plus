@@ -2,6 +2,7 @@ package br.com.jdbcpp.dao.abstracts;
 
 import br.com.jdbcpp.api.DAO;
 import br.com.jdbcpp.api.input.InputParam;
+import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.write.Command;
 import br.com.jdbcpp.dto.category.CategoryTypeEnum;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTO;
@@ -10,6 +11,7 @@ import br.com.jdbcpp.dto.category.insert.CategoryDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 
 import javax.sql.DataSource;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 
@@ -90,5 +92,18 @@ public abstract class InsertCategoryDAO {
 
     @Command(value = "INSERT INTO categories (name) VALUES (:category_name:)", packException = CustomSQLException.class)
     public abstract void insertMappedFields(final CategoryClassDTOWithIgnoreProp dto);
+
+    @Command(value = """
+            INSERT INTO categories (name, created_at, updated_at)
+            VALUES (:name:, :createdAt:, :updatedAt:)
+            """, returnedDataNameOrIndex = "id")
+    @FullColumnMap("mapGeneratedId")
+    public abstract long insertFixDataReturnIdWithFullColumnMap(final String name,
+                                                                final OffsetDateTime createdAt,
+                                                                final OffsetDateTime updatedAt) throws SQLException;
+
+    protected long mapGeneratedId(final ResultSet rs) throws SQLException {
+        return rs.getLong(1);
+    }
 
 }

@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith({MockitoExtension.class, MicroProcessorExtension.class})
@@ -504,6 +505,38 @@ class ReadMethodInfoFactoryTest {
             assertThat(result).isInstanceOf(SelectNullableMethodInfo.class);
             assertThat(result.getPackException()).isEqualTo(customException);
             assertThat(result.getPackException()).isNotEqualTo(sqlException);
+        }
+    }
+
+    @Test
+    void shouldSkipDefaultStrategyAnalysisWhenFullColumnMapIsPresent() throws Throwable {
+        final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
+        final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
+        final var nullReadException = processingEnv.getElementUtils().getTypeElement(Query.None.class.getCanonicalName()).asType();
+        final var factory = createFactory(sqlException, nullReadException, collection);
+
+        final var method = getMethod("findUserWithFullColumnMap");
+        final var query = requireNonNull(method.getAnnotation(Query.class));
+
+        final var builder = MethodInfo.builder()
+                .withName("findUserWithFullColumnMap")
+                .withParams(List.of())
+                .withClassPropertyMap(Map.of());
+
+        try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
+            final var statementInfo = new br.com.jdbcpp.processor.dto.statement.StatementInfo(List.of("test"), List.of());
+            mockedFactory.when(() -> StatementInfoFactory.create(anyString())).thenReturn(statementInfo);
+
+            final var result = factory.create(builder, method, query, nullReadException);
+
+            assertThat(result).isInstanceOf(SelectNullableMethodInfo.class);
+            assertThat(result.getReturnType()).isEqualTo(method.getReturnType());
+            final var selectInfo = (SelectNullableMethodInfo) result;
+            assertThat(selectInfo.getStrategyType()).isEqualTo(SIMPLE_RESULT);
+            assertThat(selectInfo.getConstructorStrategies()).isEmpty();
+            assertThat(selectInfo.getSetterStrategies()).isEmpty();
+            assertThat(selectInfo.getSimpleResultStrategies()).isEmpty();
+            verifyNoInteractions(typeUtil, buildConstructorStrategy, buildSetterStrategy);
         }
     }
 

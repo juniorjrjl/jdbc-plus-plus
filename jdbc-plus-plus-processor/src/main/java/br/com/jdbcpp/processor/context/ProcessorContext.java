@@ -30,6 +30,7 @@ import br.com.jdbcpp.processor.service.parameter.InputParamResolver;
 import br.com.jdbcpp.processor.service.parameter.ParamPathExtractor;
 import br.com.jdbcpp.processor.service.parameter.ParameterInfoDelegator;
 import br.com.jdbcpp.processor.service.parameter.SimpleParamInfoFactory;
+import br.com.jdbcpp.processor.service.validation.CustomizationValidator;
 import br.com.jdbcpp.processor.service.validation.DAOValidator;
 import br.com.jdbcpp.processor.service.validation.MethodValidator;
 import br.com.jdbcpp.processor.util.ArrayUtil;
@@ -41,6 +42,7 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.sql.DataSource;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
@@ -55,6 +57,9 @@ public class ProcessorContext {
     private static final String LONG_CANONICAL_NAME = Long.class.getCanonicalName();
     private static final String INTEGER_CANONICAL_NAME = Integer.class.getCanonicalName();
     private static final String COLLECTION_CANONICAL_NAME = Collection.class.getCanonicalName();
+    private static final String RESULT_SET_CANONICAL_NAME = ResultSet.class.getCanonicalName();
+    private static final String RUNTIME_EXCEPTION_CANONICAL_NAME = RuntimeException.class.getCanonicalName();
+    private static final String ERROR_CANONICAL_NAME = Error.class.getCanonicalName();
 
     private final ProcessorFacade processorFacade;
 
@@ -72,6 +77,9 @@ public class ProcessorContext {
         final var longElement = resolveType(elements, LONG_CANONICAL_NAME, "Long");
         final var integerElement = resolveType(elements, INTEGER_CANONICAL_NAME, "Integer");
         final var collectionElement = resolveType(elements, COLLECTION_CANONICAL_NAME, "Collection");
+        final var resultSetElement = resolveType(elements, RESULT_SET_CANONICAL_NAME, "ResultSet");
+        final var runtimeExceptionElement = resolveType(elements, RUNTIME_EXCEPTION_CANONICAL_NAME, "RuntimeException");
+        final var errorElement = resolveType(elements, ERROR_CANONICAL_NAME, "Error");
 
 
         final var daoValidator = new DAOValidator(types, elements, DATA_SOURCE_CANONICAL_NAME, dataSourceElement);
@@ -131,6 +139,15 @@ public class ProcessorContext {
                 sqlExceptionElement
         );
 
+        final var customizationValidator = new CustomizationValidator(
+                elements,
+                types,
+                resultSetElement,
+                sqlExceptionElement,
+                runtimeExceptionElement,
+                errorElement
+        );
+
         final var buildConstructorStrategy = new BuildConstructorStrategy(
                 types,
                 typeUtil,
@@ -166,7 +183,8 @@ public class ProcessorContext {
                 writeMethodInfoFactory,
                 methodValidator,
                 readMethodInfoFactory,
-                typeUtil
+                typeUtil,
+                customizationValidator
         );
 
         this.processorFacade = new ProcessorFacade(

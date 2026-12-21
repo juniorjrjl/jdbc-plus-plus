@@ -21,6 +21,10 @@ public class InsertMethodGeneratorTest {
         return null;
     }
 
+    public Object insertUserFullMap(final String name) {
+        return null;
+    }
+
     public static class CustomException extends RuntimeException {
         public CustomException(final Throwable cause) {
             super(cause);

@@ -74,7 +74,9 @@ public abstract class WriteMethodGenerator<T extends MethodInfo> extends Abstrac
         methodBuilder.beginControlFlow("if ($N.next())", generatedKeys);
 
         final var operationCustomize = methodInfo.getOperationCustomize();
-        if (nonNull(operationCustomize) && nonNull(operationCustomize.resultSetMap())) {
+        if (nonNull(operationCustomize) && nonNull(operationCustomize.fullColumnMap())) {
+            methodBuilder.addStatement("return $N($N)", operationCustomize.fullColumnMap(), generatedKeys);
+        } else if (nonNull(operationCustomize) && nonNull(operationCustomize.resultSetMap())) {
             methodBuilder.addStatement("return $N($N, $L)", operationCustomize.resultSetMap(), generatedKeys, 1);
         } else {
             JDBCUtil.getResultSetGetter(

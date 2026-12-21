@@ -58,7 +58,13 @@ public final class MethodValidator {
     public void validateWriteReturn(final ExecutableElement method,
                                     @Nullable final TypeMirror receivedClassType,
                                     final boolean returnRowsAffected,
-                                    final CommandType commandType) throws InvalidMethodSignatureException {
+                                    final CommandType commandType,
+                                    final boolean fullColumnMap) throws InvalidMethodSignatureException {
+        if (fullColumnMap) {
+            validateFullColumnMapReturn(method, returnRowsAffected, commandType);
+            return;
+        }
+
         if (returnRowsAffected) {
             validateRowsAffectedReturn(method, commandType);
             return;
@@ -70,6 +76,28 @@ public final class MethodValidator {
             }
             case UPDATE -> validateUpdateReturn(method, receivedClassType);
             case DELETE -> validateDeleteReturn(method);
+        }
+    }
+
+    private void validateFullColumnMapReturn(final ExecutableElement method,
+                                             final boolean returnRowsAffected,
+                                             final CommandType commandType)
+            throws InvalidMethodSignatureException {
+        if (returnRowsAffected) {
+            final var message = String.format(
+                    "Method %s (%s) annotated with @FullColumnMap must not use returnRowsAffected = true",
+                    method.getSimpleName(),
+                    commandType
+            );
+            throw new InvalidMethodSignatureException(message, method);
+        }
+        if (method.getReturnType().getKind() == TypeKind.VOID) {
+            final var message = String.format(
+                    "Method %s (%s) annotated with @FullColumnMap must not return void",
+                    method.getSimpleName(),
+                    commandType
+            );
+            throw new InvalidMethodSignatureException(message, method);
         }
     }
 

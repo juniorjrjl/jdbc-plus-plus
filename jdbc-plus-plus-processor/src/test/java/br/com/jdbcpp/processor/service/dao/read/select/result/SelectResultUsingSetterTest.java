@@ -58,7 +58,7 @@ class SelectResultUsingSetterTest {
     @Test
     void shouldBuildSetterWithEmptyColumnMapRanges() {
         final var strategies = List.of(strategy("setId", "id", type(String.class), null));
-        final var operationCustomize = new OperationCustomize(null, null, List.of(), List.of());
+        final var operationCustomize = new OperationCustomize(null, null, null, List.of(), List.of());
         final var methodBuilder = methodBuilder();
 
         new SelectResultUsingSetter().build(
@@ -112,6 +112,7 @@ class SelectResultUsingSetterTest {
         final var operationCustomize = new OperationCustomize(
                 null,
                 null,
+                null,
                 List.of(),
                 List.of(new ColumnMapRangeInfo("mapUser", 2, 3))
         );
@@ -145,6 +146,7 @@ class SelectResultUsingSetterTest {
                 strategy("setAge", "age", type(Integer.class), null)
         );
         final var operationCustomize = new OperationCustomize(
+                null,
                 null,
                 null,
                 List.of(),

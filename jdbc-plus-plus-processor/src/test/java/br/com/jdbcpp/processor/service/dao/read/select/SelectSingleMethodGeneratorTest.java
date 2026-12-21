@@ -4,6 +4,7 @@ import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.ParamKind;
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.QueryType;
+import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectOptionalMethodInfo;
@@ -206,6 +207,46 @@ class SelectSingleMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateNullableSelectMethodWithFullColumnMap() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectUser");
+        final var operationCustomize = new OperationCustomize(null, null, "mapUser", List.of(), List.of());
+        final var methodInfo = createNullableMethod(
+                "selectUser",
+                fixtureMethod.getReturnType(),
+                List.of(),
+                statement("SELECT id FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(),
+                operationCustomize
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
+                  final var statement = "SELECT id FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var model = mapUser(rs);
+                      return model;
+                    } else {
+                      return null;
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private SelectSingleMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -236,6 +277,31 @@ class SelectSingleMethodGeneratorTest {
                 .withStatement(statement)
                 .withPackException(packException)
                 .withAnnotations(List.of())
+                .asReadType(QueryType.NULLABLE);
+        return builder
+                .withStrategyType(strategyType)
+                .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectNullableMethodInfo createNullableMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final StatementInfo statement,
+            final TypeMirror packException,
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies,
+            final OperationCustomize operationCustomize) {
+        final SelectNullableMethodInfo.SelectNullableMethodInfoBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatement(statement)
+                .withPackException(packException)
+                .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
                 .asReadType(QueryType.NULLABLE);
         return builder
                 .withStrategyType(strategyType)
