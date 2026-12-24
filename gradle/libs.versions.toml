@@ -1,6 +1,5 @@
 [versions]
 assertjVersion = "3.27.7"
-autoserviceVersion = "1.1.1"
 compileTestingVersion = "0.24.0"
 datafaker = "3.0.0"
 flywayVersion = "13.15.0"
@@ -15,9 +14,6 @@ sqlserverVersion = "13.4.0.jre11"
 testcontainersVersion = "2.0.5"
 
 [libraries]
-#annotation processing
-autoservice = { group = "com.google.auto.service", name = "auto-service", version.ref = "autoserviceVersion" }
-
 #implementation
 javapoet = { group = "com.palantir.javapoet", name = "javapoet", version.ref = "javapoetVersion" }
 jspecify = { group = "org.jspecify", name =  "jspecify", version.ref = "jspecifyVersion" }

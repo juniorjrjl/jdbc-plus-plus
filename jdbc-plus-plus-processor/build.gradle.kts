@@ -11,17 +11,8 @@ repositories {
 }
 
 val mockitoAgent = configurations.create("mockitoAgent")
-configurations {
-    compileOnly {
-        extendsFrom(configurations.annotationProcessor.get())
-    }
-}
 
 dependencies {
-    annotationProcessor(libs.autoservice)
-
-    compileOnly(libs.autoservice)
-
     implementation(project(":jdbc-plus-plus-api"))
 
     implementation(libs.javapoet)
