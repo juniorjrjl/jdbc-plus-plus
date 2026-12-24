@@ -37,7 +37,8 @@
 
 ### 3. `jdbc-plus-plus-sample` — Integration Tests and Usage Examples
 - Serves as the consumer-like sample application and primary integration/end-to-end validation environment.
-- Contains example DAOs annotated for code generation within its test source set.
+- Contains example DAOs annotated for code generation within its main source set, plus DTOs and sample exceptions.
+- Integration tests, test infrastructure, and test database migrations live in its test source set.
 - These DAOs are processed by the annotation processor, and their generated implementations are consumed by the sample tests.
 - Sample tests validate generated code in a realistic consumer context, including JDBC execution and database-specific behavior through Testcontainers.
 - Use this module to verify that generated implementations work correctly beyond compilation.
