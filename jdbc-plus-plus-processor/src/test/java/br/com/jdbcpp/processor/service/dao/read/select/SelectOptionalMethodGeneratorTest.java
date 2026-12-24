@@ -244,6 +244,48 @@ class SelectOptionalMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateStatementFactoryOptionalSelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectOptionalUser");
+        final var methodInfo = createOptionalFactoryMethod(
+                "selectOptionalUser",
+                optionalElementType(fixtureMethod),
+                List.of(),
+                "buildOptionalUser",
+                sqlException,
+                List.of(constructorStrategy("id", type(String.class)))
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUser()
+                    throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildOptionalUser(conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildOptionalUser returned null");
+                    }
+                    try (final var rs = stmt.executeQuery()) {
+                      if (rs.next()) {
+                        final var rsId = rs.getString("id");
+                        final var model = new com.example.SelectOptionalMethodGeneratorTest.User(rsId);
+                        return java.util.Optional.of(model);
+                      } else {
+                        return java.util.Optional.empty();
+                      }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private SelectOptionalMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -304,6 +346,35 @@ class SelectOptionalMethodGeneratorTest {
                 .asReadType(QueryType.OPTIONAL);
         return builder
                 .withStrategyType(strategyType)
+                .withContainerReturnTypeMirror(containerReturnType)
+                .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectOptionalMethodInfo createOptionalFactoryMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final String statementFactory,
+            final TypeMirror packException,
+            final List<SelectReturnStrategy<?>> strategies) {
+        final var optionalElement = processingEnv.getElementUtils()
+                .getTypeElement(Optional.class.getCanonicalName());
+        final var containerReturnType = processingEnv.getTypeUtils().getDeclaredType(
+                optionalElement,
+                returnType
+        );
+        final SelectOptionalMethodInfo.SelectOptionalMethodInfoBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
+                .withPackException(packException)
+                .withAnnotations(List.of())
+                .asReadType(QueryType.OPTIONAL);
+        return builder
+                .withStrategyType(ResultBuildStrategyType.CONSTRUCTOR)
                 .withContainerReturnTypeMirror(containerReturnType)
                 .withStrategies(strategies)
                 .build();

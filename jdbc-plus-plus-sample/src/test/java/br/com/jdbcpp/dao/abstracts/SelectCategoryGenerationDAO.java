@@ -1,6 +1,7 @@
 package br.com.jdbcpp.dao.abstracts;
 
 import br.com.jdbcpp.api.DAO;
+import br.com.jdbcpp.api.dynamic.DynamicQuery;
 import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
@@ -14,6 +15,8 @@ import br.com.jdbcpp.dto.category.select.CategorySelectRecordDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -340,6 +343,84 @@ public abstract class SelectCategoryGenerationDAO {
              ORDER BY id
             """)
     public abstract List<CategorySelectRecordDTO> findRecordsByIdsArray(final Long[] ids) throws SQLException;
+
+    @Query(statementFactory = "buildFindRecordByName")
+    public abstract CategorySelectRecordDTO findRecordByNameWithFactory(final String name) throws SQLException;
+
+    protected PreparedStatement buildFindRecordByName(final String name,
+                                                      final Connection connection) throws SQLException {
+        final var built = DynamicQuery.create("""
+                SELECT id, name, priority, created_at, updated_at
+                  FROM categories
+                 WHERE name = :name:
+                """, stmt -> stmt.setString(1, name)).build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
+
+    @Query(statementFactory = "buildFindRecordByNameAndPriority")
+    public abstract CategorySelectRecordDTO findRecordByNameAndOptionalPriority(final String name,
+                                                                                final long priority,
+                                                                                final boolean filterPriority)
+            throws SQLException;
+
+    protected PreparedStatement buildFindRecordByNameAndPriority(final String name,
+                                                                 final long priority,
+                                                                 final boolean filterPriority,
+                                                                 final Connection connection)
+            throws SQLException {
+        final var built = DynamicQuery.create("""
+                SELECT id, name, priority, created_at, updated_at
+                  FROM categories
+                 WHERE name = :name:
+                """, stmt -> stmt.setString(1, name))
+                .when(
+                        filterPriority,
+                        " AND priority = :priority:",
+                        stmt -> stmt.setLong(2, priority)
+                )
+                .build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
+
+    @Query(statementFactory = "buildFindOptionalClassByName")
+    @FullColumnMap("mapCategory")
+    public abstract Optional<CategorySelectClassDTO> findOptionalClassByNameWithFactory(final String name)
+            throws SQLException;
+
+    protected PreparedStatement buildFindOptionalClassByName(final String name,
+                                                             final Connection connection)
+            throws SQLException {
+        final var built = DynamicQuery.create("""
+                SELECT id, name, priority, created_at, updated_at
+                  FROM categories
+                 WHERE name = :name:
+                """, stmt -> stmt.setString(1, name)).build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
+
+    @Query(statementFactory = "buildFindRecordsByIds")
+    public abstract List<CategorySelectRecordDTO> findRecordsByIdsWithFactory(final List<Long> ids)
+            throws SQLException;
+
+    protected PreparedStatement buildFindRecordsByIds(final List<Long> ids,
+                                                      final Connection connection)
+            throws SQLException {
+        final var built = DynamicQuery.create("""
+                SELECT id, name, priority, created_at, updated_at
+                  FROM categories
+                """)
+                .append(
+                        " WHERE id IN :ids++: ORDER BY id",
+                        ids.size(),
+                        stmt -> {
+                            for (var index = 0; index < ids.size(); index++) {
+                                stmt.setLong(index + 1, ids.get(index));
+                            }
+                        }
+                )
+                .build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
 
     protected CategorySelectClassDTO mapCategory(final ResultSet rs) throws SQLException {
         final var category = new CategorySelectClassDTO();

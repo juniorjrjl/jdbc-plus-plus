@@ -1,6 +1,7 @@
 package br.com.jdbcpp.dao.abstracts;
 
 import br.com.jdbcpp.api.DAO;
+import br.com.jdbcpp.api.dynamic.DynamicQuery;
 import br.com.jdbcpp.api.input.InputParam;
 import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.write.Command;
@@ -11,6 +12,8 @@ import br.com.jdbcpp.dto.category.insert.CategoryDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -101,6 +104,68 @@ public abstract class InsertCategoryDAO {
     public abstract long insertFixDataReturnIdWithFullColumnMap(final String name,
                                                                 final OffsetDateTime createdAt,
                                                                 final OffsetDateTime updatedAt) throws SQLException;
+
+    @Command(statementFactory = "buildInsertWithFactory")
+    public abstract void insertWithFactory(final String name, final long priority) throws SQLException;
+
+    protected PreparedStatement buildInsertWithFactory(final String name,
+                                                       final long priority,
+                                                       final Connection connection) throws SQLException {
+        final var built = DynamicQuery.create("""
+                INSERT INTO categories (name, priority)
+                VALUES (:name:, :priority:)
+                """, stmt -> {
+            stmt.setString(1, name);
+            stmt.setLong(2, priority);
+        }).build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
+
+    @Command(statementFactory = "buildInsertWithFactoryRowsAffected", returnRowsAffected = true)
+    public abstract int insertWithFactoryRowsAffected(final String name, final long priority) throws SQLException;
+
+    protected PreparedStatement buildInsertWithFactoryRowsAffected(final String name,
+                                                                   final long priority,
+                                                                   final Connection connection) throws SQLException {
+        final var built = DynamicQuery.create("""
+                INSERT INTO categories (name, priority)
+                VALUES (:name:, :priority:)
+                """, stmt -> {
+            stmt.setString(1, name);
+            stmt.setLong(2, priority);
+        }).build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
+
+    @Command(statementFactory = "buildInsertWithFactoryReturningId", returnedDataNameOrIndex = "id")
+    public abstract long insertWithFactoryReturningId(final String name, final long priority) throws SQLException;
+
+    protected PreparedStatement buildInsertWithFactoryReturningId(final String name,
+                                                                  final long priority,
+                                                                  final Connection connection) throws SQLException {
+        final var built = DynamicQuery.create("""
+                INSERT INTO categories (name, priority)
+                VALUES (:name:, :priority:)
+                """, stmt -> {
+            stmt.setString(1, name);
+            stmt.setLong(2, priority);
+        }).build();
+        return built.bind(connection.prepareStatement(built.sql(), new String[]{"id"}));
+    }
+
+    @Command(statementFactory = "buildInsertWithFactoryPackedException",
+            packException = CustomSQLException.class)
+    public abstract void insertWithFactoryPackedException(final String name);
+
+    protected PreparedStatement buildInsertWithFactoryPackedException(final String name,
+                                                                      final Connection connection)
+            throws SQLException {
+        final var built = DynamicQuery.create("""
+                INSERT INTO categories_missing_table (name)
+                VALUES (:name:)
+                """, stmt -> stmt.setString(1, name)).build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
 
     protected long mapGeneratedId(final ResultSet rs) throws SQLException {
         return rs.getLong(1);

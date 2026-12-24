@@ -173,7 +173,7 @@ abstract class UpdateAbstractTest {
 
     @Test
     void updateEnumIntAndStringValues() throws SQLException {
-        final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
+        final var categoryEnum = customFaker.selection().oneOf(CategoryTypeEnum.class);
 
         assertThatNoException().isThrownBy(() -> insertCategoryDAO.insertInsertEnumToStringAndInt(categoryEnum, categoryEnum));
 
@@ -192,7 +192,7 @@ abstract class UpdateAbstractTest {
 
     @Test
     void updateEnumCustomMethod() throws SQLException {
-        final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
+        final var categoryEnum = customFaker.selection().oneOf(CategoryTypeEnum.class);
 
         assertThatNoException().isThrownBy(() -> insertCategoryDAO.insertInsertEnumCustomMethod(categoryEnum));
 
@@ -237,6 +237,24 @@ abstract class UpdateAbstractTest {
                 .isCloseTo(changedCreatedAt, within(1, ChronoUnit.SECONDS));
         assertThat(actual.getUpdatedAt())
                 .isCloseTo(changedUpdatedAt, within(1, ChronoUnit.SECONDS));
+    }
+
+    @Test
+    void updateWithStatementFactory() throws SQLException {
+        assertThatNoException().isThrownBy(() -> insertCategoryDAO.insertFixData());
+
+        final var inserted = selectCategoryDAO.selectAllWithPriority().iterator().next();
+        final var id = inserted.getId();
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        final var rowsAffected = updateCategoryDAO.updateWithFactory(name, priority, id);
+
+        assertThat(rowsAffected).isOne();
+        final var updated = selectCategoryDAO.selectAllWithPriority().iterator().next();
+        assertThat(updated.getId()).isEqualTo(id);
+        assertThat(updated.getName()).isEqualTo(name);
+        assertThat(updated.getPriority()).isEqualTo(priority);
     }
 
 }

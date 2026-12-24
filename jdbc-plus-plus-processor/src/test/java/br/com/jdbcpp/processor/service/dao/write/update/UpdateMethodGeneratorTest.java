@@ -337,6 +337,40 @@ class UpdateMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateStatementFactoryRowsAffectedUpdateMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("updateAllRowsAffected");
+        final var methodInfo = createUpdateFactoryMethod(
+                "updateAllRowsAffected",
+                fixtureMethod.getReturnType(),
+                List.of(),
+                "buildUpdateAll",
+                sqlException,
+                true,
+                null
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public int updateAllRowsAffected() throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildUpdateAll(conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildUpdateAll returned null");
+                    }
+                    return stmt.executeUpdate();
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private UpdateMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -359,6 +393,30 @@ class UpdateMethodGeneratorTest {
                 .withParams(params)
                 .withClassPropertyMap(Map.of())
                 .withStatement(statement)
+                .withPackException(packException)
+                .withAnnotations(List.of())
+                .withOperationCustomize((OperationCustomize) null)
+                .asWriteType(CommandType.UPDATE);
+        return builder
+                .withReturnRowsAffected(returnRowsAffected)
+                .withCustomReturnType(customReturnType)
+                .build();
+    }
+
+    private UpdateMethod createUpdateFactoryMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final String statementFactory,
+            final TypeMirror packException,
+            final boolean returnRowsAffected,
+            final String customReturnType) {
+        final UpdateMethod.UpdateMethodBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
                 .withPackException(packException)
                 .withAnnotations(List.of())
                 .withOperationCustomize((OperationCustomize) null)

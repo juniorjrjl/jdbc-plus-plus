@@ -247,6 +247,100 @@ class SelectSingleMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateStatementFactorySelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectUser");
+        final var methodInfo = createNullableFactoryMethod(
+                "selectUser",
+                fixtureMethod.getReturnType(),
+                List.of(),
+                "buildUser",
+                sqlException,
+                ResultBuildStrategyType.CONSTRUCTOR,
+                List.of(constructorStrategy("id", type(String.class)))
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildUser(conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildUser returned null");
+                    }
+                    try (final var rs = stmt.executeQuery()) {
+                      if (rs.next()) {
+                        final var rsId = rs.getString("id");
+                        final var model = new com.example.SelectSingleMethodGeneratorTest.User(rsId);
+                        return model;
+                      } else {
+                        return null;
+                      }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateParameterizedStatementFactorySelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectUserById");
+        final var idParam = SimpleParamInfo.builder()
+                .withName("id")
+                .withType(fixtureMethod.getParameters().getFirst().asType())
+                .withCustomEnum(false)
+                .withQueryParamName("id")
+                .withConvertMethod("id")
+                .withAnnotations(List.of())
+                .withIgnore(false)
+                .build();
+        final var methodInfo = createNullableFactoryMethod(
+                "selectUserById",
+                fixtureMethod.getReturnType(),
+                List.of(idParam),
+                "buildUserById",
+                sqlException,
+                ResultBuildStrategyType.CONSTRUCTOR,
+                List.of(constructorStrategy("id", type(String.class)))
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public com.example.SelectSingleMethodGeneratorTest.User selectUserById(final long id) throws
+                    java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildUserById(id, conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildUserById returned null");
+                    }
+                    try (final var rs = stmt.executeQuery()) {
+                      if (rs.next()) {
+                        final var rsId = rs.getString("id");
+                        final var model = new com.example.SelectSingleMethodGeneratorTest.User(rsId);
+                        return model;
+                      } else {
+                        return null;
+                      }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private SelectSingleMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -302,6 +396,29 @@ class SelectSingleMethodGeneratorTest {
                 .withPackException(packException)
                 .withAnnotations(List.of())
                 .withOperationCustomize(operationCustomize)
+                .asReadType(QueryType.NULLABLE);
+        return builder
+                .withStrategyType(strategyType)
+                .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectNullableMethodInfo createNullableFactoryMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final String statementFactory,
+            final TypeMirror packException,
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies) {
+        final SelectNullableMethodInfo.SelectNullableMethodInfoBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
+                .withPackException(packException)
+                .withAnnotations(List.of())
                 .asReadType(QueryType.NULLABLE);
         return builder
                 .withStrategyType(strategyType)

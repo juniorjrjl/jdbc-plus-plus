@@ -1,12 +1,15 @@
 package br.com.jdbcpp.dao.abstracts;
 
 import br.com.jdbcpp.api.DAO;
+import br.com.jdbcpp.api.dynamic.DynamicQuery;
 import br.com.jdbcpp.api.input.InputParam;
 import br.com.jdbcpp.api.method.write.Command;
 import br.com.jdbcpp.dto.category.CategoryTypeEnum;
 import br.com.jdbcpp.dto.category.update.CategoryUpdateDTO;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 
@@ -81,5 +84,25 @@ public abstract class UpdateCategoryDAO {
              WHERE id = :id:
             """, commandType = UPDATE)
     public abstract void updateDTO(final CategoryUpdateDTO dto) throws SQLException;
+
+    @Command(statementFactory = "buildUpdateWithFactory", commandType = UPDATE, returnRowsAffected = true)
+    public abstract int updateWithFactory(final String name, final long priority, final long id) throws SQLException;
+
+    protected PreparedStatement buildUpdateWithFactory(final String name,
+                                                       final long priority,
+                                                       final long id,
+                                                       final Connection connection) throws SQLException {
+        final var built = DynamicQuery.create("""
+                UPDATE categories
+                   SET name = :name:,
+                       priority = :priority:
+                 WHERE id = :id:
+                """, stmt -> {
+            stmt.setString(1, name);
+            stmt.setLong(2, priority);
+            stmt.setLong(3, id);
+        }).build();
+        return built.bind(connection.prepareStatement(built.sql()));
+    }
 
 }

@@ -68,20 +68,37 @@ public class MethodInfoDelegator {
 
         final var operationCustomize = CustomizationFactory.create(method);
 
-        final var builder = MethodInfo.builder()
-                .withName(method.getSimpleName().toString())
-                .withParams(params)
-                .withClassPropertyMap(classPropertyMap)
-                .withAnnotations(methodAnnotations)
-                .withOperationCustomize(operationCustomize);
-
-        final var command= method.getAnnotation(Command.class);
+        final var command = method.getAnnotation(Command.class);
         final var query = method.getAnnotation(Query.class);
 
         if (isNull(command) && isNull(query)) {
             final var message = String.format("Fail to get info from method %s", method.getSimpleName());
             throw  new InvalidMethodSignatureException(message, method);
         }
+
+        final var annotationName = nonNull(command) ? "@Command" : "@Query";
+        final var sqlValue = nonNull(command) ? command.value() : query.value();
+        final var statementFactory = nonNull(command) ?
+                command.statementFactory() :
+                query.statementFactory();
+        final var daoType = (TypeElement) method.getEnclosingElement();
+
+        customizationValidator.validateStatementFactory(
+                method,
+                daoType,
+                annotationName,
+                sqlValue,
+                statementFactory,
+                operationCustomize
+        );
+
+        final var builder = MethodInfo.builder()
+                .withName(method.getSimpleName().toString())
+                .withParams(params)
+                .withClassPropertyMap(classPropertyMap)
+                .withStatementFactory(statementFactory)
+                .withAnnotations(methodAnnotations)
+                .withOperationCustomize(operationCustomize);
 
         final MethodInfo methodInfo;
 
@@ -97,16 +114,19 @@ public class MethodInfoDelegator {
 
         customizationValidator.validateFullColumnMap(
                 method,
-                (TypeElement) method.getEnclosingElement(),
+                daoType,
                 methodInfo.getReturnType(),
                 operationCustomize
         );
-        methodValidator.validateParams(
-                method,
-                methodInfo.getParams(),
-                methodInfo.getClassPropertyMap(),
-                methodInfo.getStatement().params()
-        );
+        final var statement = methodInfo.getStatement();
+        if (nonNull(statement)) {
+            methodValidator.validateParams(
+                    method,
+                    methodInfo.getParams(),
+                    methodInfo.getClassPropertyMap(),
+                    statement.params()
+            );
+        }
         methodValidator.validateExceptionThrow(
                 method,
                 methodInfo.getPackException()

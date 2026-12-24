@@ -42,6 +42,8 @@ import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -58,6 +60,8 @@ public class ProcessorContext {
     private static final String INTEGER_CANONICAL_NAME = Integer.class.getCanonicalName();
     private static final String COLLECTION_CANONICAL_NAME = Collection.class.getCanonicalName();
     private static final String RESULT_SET_CANONICAL_NAME = ResultSet.class.getCanonicalName();
+    private static final String CONNECTION_CANONICAL_NAME = Connection.class.getCanonicalName();
+    private static final String PREPARED_STATEMENT_CANONICAL_NAME = PreparedStatement.class.getCanonicalName();
     private static final String RUNTIME_EXCEPTION_CANONICAL_NAME = RuntimeException.class.getCanonicalName();
     private static final String ERROR_CANONICAL_NAME = Error.class.getCanonicalName();
 
@@ -78,6 +82,8 @@ public class ProcessorContext {
         final var integerElement = resolveType(elements, INTEGER_CANONICAL_NAME, "Integer");
         final var collectionElement = resolveType(elements, COLLECTION_CANONICAL_NAME, "Collection");
         final var resultSetElement = resolveType(elements, RESULT_SET_CANONICAL_NAME, "ResultSet");
+        final var connectionElement = resolveType(elements, CONNECTION_CANONICAL_NAME, "Connection");
+        final var preparedStatementElement = resolveType(elements, PREPARED_STATEMENT_CANONICAL_NAME, "PreparedStatement");
         final var runtimeExceptionElement = resolveType(elements, RUNTIME_EXCEPTION_CANONICAL_NAME, "RuntimeException");
         final var errorElement = resolveType(elements, ERROR_CANONICAL_NAME, "Error");
 
@@ -143,6 +149,8 @@ public class ProcessorContext {
                 elements,
                 types,
                 resultSetElement,
+                connectionElement,
+                preparedStatementElement,
                 sqlExceptionElement,
                 runtimeExceptionElement,
                 errorElement

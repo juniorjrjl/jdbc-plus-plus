@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -537,6 +538,69 @@ class ReadMethodInfoFactoryTest {
             assertThat(selectInfo.getSetterStrategies()).isEmpty();
             assertThat(selectInfo.getSimpleResultStrategies()).isEmpty();
             verifyNoInteractions(typeUtil, buildConstructorStrategy, buildSetterStrategy);
+        }
+    }
+
+    @Test
+    void shouldNotCreateStaticStatementWhenStatementFactoryIsConfigured() throws Throwable {
+        final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
+        final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
+        final var nullReadException = processingEnv.getElementUtils().getTypeElement(Query.None.class.getCanonicalName()).asType();
+        final var factory = createFactory(sqlException, nullReadException, collection);
+
+        final var method = getMethod("findNameWithStatementFactory");
+        final var query = requireNonNull(method.getAnnotation(Query.class));
+
+        final var builder = MethodInfo.builder()
+                .withName("findNameWithStatementFactory")
+                .withParams(List.of())
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(query.statementFactory());
+
+        when(typeUtil.isSimpleType(any(TypeMirror.class))).thenReturn(true);
+
+        try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
+            final var result = factory.create(builder, method, query, nullReadException);
+
+            assertThat(result.getStatement()).isNull();
+            assertThat(result.getStatementFactory()).isEqualTo("buildName");
+            assertThat(result.hasStatementFactory()).isTrue();
+            assertThat(((SelectNullableMethodInfo) result).getStrategyType()).isEqualTo(SIMPLE_RESULT);
+            mockedFactory.verify(() -> StatementInfoFactory.create(anyString()), never());
+        }
+    }
+
+    @Test
+    void shouldTreatBlankStatementFactoryAsAbsent() throws Throwable {
+        final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
+        final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
+        final var nullReadException = processingEnv.getElementUtils().getTypeElement(Query.None.class.getCanonicalName()).asType();
+        final var factory = createFactory(sqlException, nullReadException, collection);
+
+        final var method = getMethod("findNameWithBlankStatementFactory");
+        final var query = requireNonNull(method.getAnnotation(Query.class));
+
+        final var builder = MethodInfo.builder()
+                .withName("findNameWithBlankStatementFactory")
+                .withParams(List.of())
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(query.statementFactory());
+
+        when(typeUtil.isSimpleType(any(TypeMirror.class))).thenReturn(true);
+
+        try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
+            final var statementInfo = new br.com.jdbcpp.processor.dto.statement.StatementInfo(
+                    List.of("SELECT name FROM users"),
+                    List.of()
+            );
+            mockedFactory.when(() -> StatementInfoFactory.create(anyString())).thenReturn(statementInfo);
+
+            final var result = factory.create(builder, method, query, nullReadException);
+
+            assertThat(result.getStatement()).isEqualTo(statementInfo);
+            assertThat(result.getStatementFactory()).isNull();
+            assertThat(result.hasStatementFactory()).isFalse();
+            mockedFactory.verify(() -> StatementInfoFactory.create("SELECT name FROM users"));
         }
     }
 

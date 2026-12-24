@@ -1,5 +1,12 @@
 package com.example;
 
+import br.com.jdbcpp.api.method.read.Query;
+import br.com.jdbcpp.api.method.write.Command;
+import br.com.jdbcpp.api.method.write.CommandType;
+
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
@@ -113,6 +120,221 @@ public class CustomizationValidatorTest {
     }
 
     public interface ChildDao extends SuperDao {
+        User find();
+    }
+
+    public interface StatementFactoryInterfaceDao {
+        @Query(statementFactory = "buildUser")
+        User find(Long id, String name);
+
+        default PreparedStatement buildUser(Long id, String name, Connection connection) throws SQLException {
+            return null;
+        }
+
+        @Query(statementFactory = "buildAll")
+        User findAll();
+
+        default PreparedStatement buildAll(Connection connection) throws SQLException {
+            return null;
+        }
+
+        @Query(statementFactory = "buildOverloaded")
+        User findOverloaded(Long id);
+
+        default PreparedStatement buildOverloaded(Long id, Connection connection) {
+            return null;
+        }
+
+        default PreparedStatement buildOverloaded(Long id, String name, Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildTyped")
+        User findTyped(Long id);
+
+        default PreparedStatement buildTyped(Long id, Connection connection) {
+            return null;
+        }
+
+        default PreparedStatement buildTyped(String id, Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildRuntimeException")
+        User findWithRuntimeException();
+
+        default PreparedStatement buildRuntimeException(Connection connection) throws IllegalStateException {
+            return null;
+        }
+
+        @Query(statementFactory = "buildError")
+        User findWithError();
+
+        default PreparedStatement buildError(Connection connection) throws AssertionError {
+            return null;
+        }
+
+        @Query(statementFactory = "missingFactory")
+        User findWithMissingFactory();
+
+        @Query(statementFactory = "buildWrongParamCount")
+        User findWithWrongParamCount(Long id);
+
+        default PreparedStatement buildWrongParamCount(Long id, Connection connection, int extra) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildWrongParamType")
+        User findWithWrongParamType(Long id);
+
+        default PreparedStatement buildWrongParamType(String id, Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildWrongOrder")
+        User findWithWrongOrder(Long id, String name);
+
+        default PreparedStatement buildWrongOrder(String name, Long id, Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildMissingConnection")
+        User findWithMissingConnection(Long id);
+
+        default PreparedStatement buildMissingConnection(Long id) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildWrongReturn")
+        User findWithWrongReturn();
+
+        default Object buildWrongReturn(Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildVoidReturn")
+        User findWithVoidReturn();
+
+        default void buildVoidReturn(Connection connection) {
+        }
+
+        @Query(statementFactory = "buildCallableReturn")
+        User findWithCallableReturn();
+
+        default CallableStatement buildCallableReturn(Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildStatic")
+        User findWithStaticFactory();
+
+        static PreparedStatement buildStatic(Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildPrivate")
+        User findWithPrivateFactory();
+
+        private PreparedStatement buildPrivate(Connection connection) {
+            return null;
+        }
+
+        @Query(statementFactory = "buildAbstract")
+        User findWithAbstractFactory();
+
+        PreparedStatement buildAbstract(Connection connection);
+
+        @Query(statementFactory = "buildCheckedException")
+        User findWithCheckedException();
+
+        default PreparedStatement buildCheckedException(Connection connection) throws Exception {
+            return null;
+        }
+
+        @Query(statementFactory = "buildIOException")
+        User findWithIOException();
+
+        default PreparedStatement buildIOException(Connection connection) throws java.io.IOException {
+            return null;
+        }
+    }
+
+    public interface StatementFactoryCommandDao {
+        @Command(statementFactory = "buildUpdate", commandType = CommandType.UPDATE)
+        void update(Long id, String name);
+
+        default PreparedStatement buildUpdate(Long id, String name, Connection connection) throws SQLException {
+            return null;
+        }
+
+        @Command(statementFactory = "buildDeleteAll", commandType = CommandType.DELETE)
+        void deleteAll();
+
+        default PreparedStatement buildDeleteAll(Connection connection) throws SQLException {
+            return null;
+        }
+    }
+
+    public static abstract class StatementFactoryAbstractClassDao {
+        public User find(Long id) {
+            return null;
+        }
+
+        public PreparedStatement buildPublic(Long id, Connection connection) {
+            return null;
+        }
+
+        protected PreparedStatement buildProtected(Long id, Connection connection) {
+            return null;
+        }
+
+        PreparedStatement buildPackagePrivate(Long id, Connection connection) {
+            return null;
+        }
+
+        private PreparedStatement buildPrivate(Long id, Connection connection) {
+            return null;
+        }
+
+        public static PreparedStatement buildStatic(Long id, Connection connection) {
+            return null;
+        }
+
+        public abstract PreparedStatement buildAbstract(Long id, Connection connection);
+    }
+
+    public interface SuperStatementFactoryDao {
+        default PreparedStatement buildInherited(Long id, Connection connection) {
+            return null;
+        }
+    }
+
+    public interface ChildStatementFactoryDao extends SuperStatementFactoryDao {
+        @Query(statementFactory = "buildInherited")
+        User find(Long id);
+    }
+
+    public static abstract class StatementFactoryBase {
+        protected PreparedStatement buildInherited(Long id, Connection connection) {
+            return null;
+        }
+    }
+
+    public static abstract class ChildStatementFactoryAbstractDao extends StatementFactoryBase {
+        public User find(Long id) {
+            return null;
+        }
+    }
+
+    public interface FirstStatementFactoryDao {
+        PreparedStatement buildAmbiguous(Connection connection);
+    }
+
+    public interface SecondStatementFactoryDao {
+        PreparedStatement buildAmbiguous(Connection connection);
+    }
+
+    public interface AmbiguousStatementFactoryDao extends FirstStatementFactoryDao, SecondStatementFactoryDao {
         User find();
     }
 

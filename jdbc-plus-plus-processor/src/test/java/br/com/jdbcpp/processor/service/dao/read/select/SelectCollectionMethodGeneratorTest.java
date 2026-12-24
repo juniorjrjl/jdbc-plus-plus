@@ -387,6 +387,60 @@ class SelectCollectionMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateParameterizedStatementFactoryCollectionSelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("listUsersById");
+        final var idParam = SimpleParamInfo.builder()
+                .withName("id")
+                .withType(fixtureMethod.getParameters().getFirst().asType())
+                .withCustomEnum(false)
+                .withQueryParamName("id")
+                .withConvertMethod("id")
+                .withAnnotations(List.of())
+                .withIgnore(false)
+                .build();
+        final var methodInfo = createCollectionFactoryMethod(
+                "listUsersById",
+                collectionElementType(fixtureMethod),
+                List.class,
+                List.class,
+                List.of(idParam),
+                "buildUsersById",
+                sqlException,
+                ResultBuildStrategyType.CONSTRUCTOR,
+                List.of(constructorStrategy("id", type(String.class)))
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsersById(
+                    final long id) throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildUsersById(id, conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildUsersById returned null");
+                    }
+                    try (final var rs = stmt.executeQuery()) {
+                      final java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> result = new java.util.ArrayList<>();
+                      while (rs.next()) {
+                        final var rsId = rs.getString("id");
+                        final var model = new com.example.SelectCollectionMethodGeneratorTest.User(rsId);
+                        result.add(model);
+                      }
+                      return result;
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private SelectCollectionMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -451,6 +505,33 @@ class SelectCollectionMethodGeneratorTest {
                 .withPackException(packException)
                 .withAnnotations(List.of())
                 .withOperationCustomize(operationCustomize)
+                .asReadType(QueryType.COLLECTION);
+        return builder
+                .withStrategyType(strategyType)
+                .withContainerReturnTypeMirror(parameterizedType(containerClass, elementReturnType))
+                .withInstanceContainer(parameterizedType(instanceContainerClass, elementReturnType))
+                .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectCollectionMethodInfo createCollectionFactoryMethod(
+            final String name,
+            final TypeMirror elementReturnType,
+            final Class<?> containerClass,
+            final Class<?> instanceContainerClass,
+            final List<ParamInfo> params,
+            final String statementFactory,
+            final TypeMirror packException,
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies) {
+        final SelectCollectionMethodInfo.SelectCollectionMethodInfoBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(elementReturnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
+                .withPackException(packException)
+                .withAnnotations(List.of())
                 .asReadType(QueryType.COLLECTION);
         return builder
                 .withStrategyType(strategyType)

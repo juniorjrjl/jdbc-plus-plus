@@ -34,9 +34,10 @@ public abstract class WriteMethodGenerator<T extends MethodInfo> extends Abstrac
         buildStatement(methodBuilder, methodInfo, connectionCall, returnedKeys(methodInfo));
 
         final var statementCommandVar = statementBuilder.getStatementCommandVar();
-        final var executeCall = methodInfo.unParameterizedStatement()
-                ? "$N.executeUpdate(" + statementCommandVar + ")"
-                : "$N.executeUpdate()";
+        final var executeCall = methodInfo.hasStatementFactory() ||
+                !methodInfo.unParameterizedStatement()
+                ? "$N.executeUpdate()"
+                : "$N.executeUpdate(" + statementCommandVar + ")";
 
         if (isReturnRowsAffected(methodInfo)) {
             buildReturnRowsAffected(methodInfo, methodBuilder, executeCall);

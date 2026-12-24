@@ -12,6 +12,8 @@ import com.palantir.javapoet.MethodSpec;
 
 import java.util.List;
 
+import static java.util.Objects.requireNonNull;
+
 public class StatementBuilder {
 
     static final String STATEMENT_COMMAND_VAR = "statement";
@@ -19,12 +21,14 @@ public class StatementBuilder {
     private final UnparameterizedStatement unparameterizedStatement;
     private final PrepareStatement prepareStatement;
     private final StatementInputBuilder statementInputBuilder;
+    private final StatementFactoryBuilder statementFactoryBuilder;
 
     public StatementBuilder(final UnparameterizedStatement unparameterizedStatement,
                             final PrepareStatement prepareStatement) {
         this.unparameterizedStatement = unparameterizedStatement;
         this.prepareStatement = prepareStatement;
         this.statementInputBuilder = new StatementInputBuilder();
+        this.statementFactoryBuilder = new StatementFactoryBuilder();
     }
 
     public String getStatementCommandVar() {
@@ -38,7 +42,21 @@ public class StatementBuilder {
                       final String statementVar,
                       final String resultSetVar,
                       final List<String> dataNameOrIndex) {
-        final var statement = methodInfo.getStatement();
+        if (methodInfo.hasStatementFactory()) {
+            statementFactoryBuilder.build(
+                    methodBuilder,
+                    methodInfo,
+                    connectionVar,
+                    connectionCall,
+                    statementVar
+            );
+            return;
+        }
+
+        final var statement = requireNonNull(
+                methodInfo.getStatement(),
+                "statement is required when statementFactory is not configured"
+        );
         final var readMethod = methodInfo instanceof SelectNullableMethodInfo ||
                 methodInfo instanceof SelectCollectionMethodInfo ||
                 methodInfo instanceof SelectOptionalMethodInfo;

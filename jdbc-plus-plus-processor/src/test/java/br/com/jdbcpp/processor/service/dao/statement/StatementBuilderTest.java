@@ -155,6 +155,71 @@ class StatementBuilderTest {
     }
 
     @Test
+    void shouldBuildStatementFactoryWithParameters() {
+        final var methodInfo = updateFactoryMethod(
+                "updateUser",
+                List.of(
+                        simpleParam("name", type(String.class), "name", "name", false, null, null),
+                        simpleParam("id", type(long.class), "id", "id", false, null, null)
+                ),
+                "buildUpdate"
+        );
+        final var methodBuilder = methodBuilder();
+
+        createBuilder().build(
+                methodBuilder,
+                methodInfo,
+                "conn",
+                "dataSource.getConnection()",
+                "stmt",
+                "rs",
+                List.of()
+        );
+        methodBuilder.endControlFlow();
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildUpdate(name, id, conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildUpdate returned null");
+                    }
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldBuildStatementFactoryWithoutParameters() {
+        final var methodInfo = updateFactoryMethod("updateAll", List.of(), "buildUpdateAll");
+        final var methodBuilder = methodBuilder();
+
+        createBuilder().build(
+                methodBuilder,
+                methodInfo,
+                "conn",
+                "dataSource.getConnection()",
+                "stmt",
+                "rs",
+                List.of("id")
+        );
+        methodBuilder.endControlFlow();
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildUpdateAll(conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildUpdateAll returned null");
+                    }
+                  }
+                }
+                """);
+    }
+
+    @Test
     void shouldBuildParameterizedStatementWithClassParams() {
         final var root = ClassParamInfo.builder()
                 .withName("dto")
@@ -222,6 +287,22 @@ class StatementBuilderTest {
                 .withPackException(type(SQLException.class))
                 .withAnnotations(List.of())
                 .withOperationCustomize(operationCustomize)
+                .asWriteType(CommandType.UPDATE);
+        return builder.withReturnRowsAffected(false).build();
+    }
+
+    private UpdateMethod updateFactoryMethod(final String name,
+                                             final List<ParamInfo> params,
+                                             final String statementFactory) {
+        final UpdateMethod.UpdateMethodBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(processingEnv.getTypeUtils().getNoType(TypeKind.VOID))
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
+                .withPackException(type(SQLException.class))
+                .withAnnotations(List.of())
+                .withOperationCustomize(null)
                 .asWriteType(CommandType.UPDATE);
         return builder.withReturnRowsAffected(false).build();
     }

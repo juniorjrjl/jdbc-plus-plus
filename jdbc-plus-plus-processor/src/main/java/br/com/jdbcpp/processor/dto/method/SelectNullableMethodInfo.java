@@ -30,14 +30,15 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
                                      final TypeMirror returnType,
                                      final List<ParamInfo> params,
                                      final Map<String, List<ParamInfo>> classPropertyMap,
-                                     final StatementInfo statement,
+                                     @Nullable final StatementInfo statement,
+                                     @Nullable final String statementFactory,
                                      final TypeMirror packException,
                                      final List<SelectReturnStrategy<?>> strategies,
                                      final List<? extends AnnotationMirror> annotations,
                                      @Nullable
                                      final OperationCustomize operationCustomize,
                                      final ResultBuildStrategyType strategyType) {
-        super(name, returnType, params, classPropertyMap, statement, packException, annotations, operationCustomize);
+        super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.strategies = strategies;
         this.strategyType = strategyType;
     }
@@ -83,6 +84,7 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
             this.params.addAll(baseBuilder.params);
             this.classPropertyMap.putAll(baseBuilder.classPropertyMap);
             this.statement = baseBuilder.statement;
+            this.statementFactory = baseBuilder.statementFactory;
             this.packException = baseBuilder.packException;
             this.annotations = baseBuilder.annotations;
             this.operationCustomize = baseBuilder.operationCustomize;
@@ -109,7 +111,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
                     requireNonNull(returnType, "returnType is required"),
                     params,
                     classPropertyMap,
-                    requireNonNull(statement, "statement is required"),
+                    statement,
+                    statementFactory,
                     requireNonNull(packException, "packException is required"),
                     strategies,
                     isNull(annotations) ? Collections.emptyList() : annotations,

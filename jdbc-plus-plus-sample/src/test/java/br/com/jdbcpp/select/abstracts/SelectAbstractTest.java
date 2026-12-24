@@ -426,6 +426,74 @@ abstract class SelectAbstractTest {
                 .containsExactlyInAnyOrder(firstType.name(), secondType.name());
     }
 
+    @Test
+    void selectRecordByNameWithStatementFactory() throws SQLException {
+        final var categoryType = CategoryTypeEnum.HEALTH;
+        insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findRecordByNameWithFactory(categoryType.name());
+
+        assertRecord(actual, categoryType);
+        assertThat(selectCategoryDAO.findRecordByNameWithFactory(categoryType.name() + "-missing"))
+                .isNull();
+    }
+
+    @Test
+    void selectRecordByNameAndOptionalPriorityWithStatementFactory() throws SQLException {
+        final var categoryType = CategoryTypeEnum.ELECTRONIC;
+        final var id = insertCategory(categoryType);
+
+        final var filtered = selectCategoryDAO.findRecordByNameAndOptionalPriority(
+                categoryType.name(),
+                categoryType.ordinal(),
+                true
+        );
+        assertRecord(filtered, categoryType);
+        assertThat(filtered.id()).isEqualTo(id);
+
+        assertThat(selectCategoryDAO.findRecordByNameAndOptionalPriority(
+                categoryType.name(),
+                categoryType.ordinal() + 1,
+                true
+        )).isNull();
+
+        final var unfiltered = selectCategoryDAO.findRecordByNameAndOptionalPriority(
+                categoryType.name(),
+                categoryType.ordinal() + 1,
+                false
+        );
+        assertRecord(unfiltered, categoryType);
+    }
+
+    @Test
+    void selectOptionalClassByNameWithStatementFactoryAndFullColumnMap() throws SQLException {
+        final var categoryType = CategoryTypeEnum.FURNITURE;
+        insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findOptionalClassByNameWithFactory(categoryType.name());
+
+        assertThat(actual).isPresent()
+                .hasValueSatisfying(category -> assertClass(category, categoryType));
+        assertThat(selectCategoryDAO.findOptionalClassByNameWithFactory(categoryType.name() + "-missing"))
+                .isEmpty();
+    }
+
+    @Test
+    void selectRecordsByIdsWithStatementFactory() throws SQLException {
+        final var firstType = CategoryTypeEnum.TECHNOLOGY;
+        final var secondType = CategoryTypeEnum.HEALTH;
+        final var firstId = insertCategory(firstType);
+        final var secondId = insertCategory(secondType);
+        insertCategory(CategoryTypeEnum.FURNITURE);
+
+        final var actual = selectCategoryDAO.findRecordsByIdsWithFactory(List.of(firstId, secondId));
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategorySelectRecordDTO::name)
+                .containsExactlyInAnyOrder(firstType.name(), secondType.name());
+    }
+
     private long insertCategory(final CategoryTypeEnum categoryType) throws SQLException {
         insertCategoryDAO.insertInsertEnumToStringAndInt(categoryType, categoryType);
         return selectCategoryDAO.findRecordByName(categoryType.name()).id();

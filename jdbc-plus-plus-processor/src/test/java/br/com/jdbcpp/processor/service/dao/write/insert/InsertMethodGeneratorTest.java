@@ -371,6 +371,86 @@ class InsertMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateStatementFactoryInsertMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("insertUser");
+        final var methodInfo = createInsertFactoryMethod(
+                "insertUser",
+                fixtureMethod.getReturnType(),
+                List.of(simpleParam("name", fixtureMethod)),
+                "buildInsert",
+                sqlException,
+                false,
+                List.of(),
+                null,
+                null
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public void insertUser(final java.lang.String name) throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildInsert(name, conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildInsert returned null");
+                    }
+                    stmt.executeUpdate();
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateStatementFactoryInsertReturningGeneratedKey() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("insertUserReturningKey");
+        final var methodInfo = createInsertFactoryMethod(
+                "insertUserReturningKey",
+                fixtureMethod.getReturnType(),
+                List.of(simpleParam("name", fixtureMethod)),
+                "buildInsertReturningKey",
+                sqlException,
+                false,
+                List.of("id"),
+                null,
+                null
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public long insertUserReturningKey(final java.lang.String name) throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildInsertReturningKey(name, conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildInsertReturningKey returned null");
+                    }
+                    stmt.executeUpdate();
+                    try (final var generatedKeys = stmt.getGeneratedKeys()) {
+                      if (generatedKeys.next()) {
+                        final var generatedPK = generatedKeys.getLong(1);
+                        return generatedPK;
+                      } else {
+                        throw new java.lang.IllegalStateException("Generated keys not found");
+                      }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private InsertMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -395,6 +475,33 @@ class InsertMethodGeneratorTest {
                 .withParams(params)
                 .withClassPropertyMap(Map.of())
                 .withStatement(statement)
+                .withPackException(packException)
+                .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
+                .asWriteType(CommandType.INSERT);
+        return builder
+                .withReturnRowsAffected(returnRowsAffected)
+                .withDataNameOrIndex(dataNameOrIndex)
+                .withCustomReturnType(customReturnType)
+                .build();
+    }
+
+    private InsertMethod createInsertFactoryMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final String statementFactory,
+            final TypeMirror packException,
+            final boolean returnRowsAffected,
+            final List<String> dataNameOrIndex,
+            final String customReturnType,
+            final OperationCustomize operationCustomize) {
+        final InsertMethod.InsertMethodBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
                 .withPackException(packException)
                 .withAnnotations(List.of())
                 .withOperationCustomize(operationCustomize)

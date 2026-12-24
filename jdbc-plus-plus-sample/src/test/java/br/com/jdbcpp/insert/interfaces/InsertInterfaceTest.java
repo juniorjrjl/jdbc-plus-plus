@@ -13,6 +13,7 @@ import br.com.jdbcpp.dto.category.insert.CategoryClassDTO;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTOWithIgnoreProp;
 import br.com.jdbcpp.dto.category.insert.CategoryDTO;
 import br.com.jdbcpp.dto.user.insert.UserInsertPKUUIDDTO;
+import br.com.jdbcpp.exception.CustomSQLException;
 import br.com.jdbcpp.util.DatabaseCapability;
 import br.com.jdbcpp.util.faker.CustomFaker;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import java.util.UUID;
 
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatNoException;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -151,7 +153,7 @@ abstract class InsertInterfaceTest {
 
     @Test
     void insertEnumIntAndStringValues() throws SQLException {
-        final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
+        final var categoryEnum = customFaker.selection().oneOf(CategoryTypeEnum.class);
 
         insertCategoryDAO.insertInsertEnumToStringAndInt(categoryEnum, categoryEnum);
         final var categories = selectCategoryDAO.selectAllWithPriority();
@@ -165,7 +167,7 @@ abstract class InsertInterfaceTest {
 
     @Test
     void insertEnumCustomMethod() throws SQLException{
-        final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
+        final var categoryEnum = customFaker.selection().oneOf(CategoryTypeEnum.class);
 
         insertCategoryDAO.insertInsertEnumCustomMethod(categoryEnum);
         final var categories = selectCategoryDAO.selectAll();
@@ -333,6 +335,61 @@ abstract class InsertInterfaceTest {
         assertThat(inserted.getBirthDate()).isEqualTo(birthDate);
         assertThat(inserted.getCreatedAt()).isNotNull();
         assertThat(inserted.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void insertWithStatementFactory() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        insertCategoryDAO.insertWithFactory(name, priority);
+
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+        assertThat(category.getCreatedAt()).isNotNull();
+        assertThat(category.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void insertWithStatementFactoryRowsAffected() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        final var rowsAffected = insertCategoryDAO.insertWithFactoryRowsAffected(name, priority);
+
+        assertThat(rowsAffected).isOne();
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+    }
+
+    @Test
+    void insertWithStatementFactoryReturningGeneratedKey() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        final var id = insertCategoryDAO.insertWithFactoryReturningId(name, priority);
+
+        assertThat(id).isPositive();
+        final var inserted = selectCategoryDAO.findById(id);
+        assertThat(inserted.name()).isEqualTo(name);
+        assertThat(inserted.createdAt()).isNotNull();
+        assertThat(inserted.updatedAt()).isNotNull();
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        assertThat(categories.iterator().next().getPriority()).isEqualTo(priority);
+    }
+
+    @Test
+    void insertWithStatementFactoryPacksSqlException() {
+        assertThatThrownBy(() -> insertCategoryDAO.insertWithFactoryPackedException("name"))
+                .isInstanceOf(CustomSQLException.class)
+                .hasCauseInstanceOf(SQLException.class);
     }
 
 }

@@ -17,15 +17,59 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
 public @interface Command {
 
     /**
-     * The SQL statement to execute.
+     * The SQL statement to execute, or the default empty string when the statement is supplied
+     * by {@link #statementFactory()}.
      * <p>
-     * Must contain named parameters inside {@code ::} for simple parameters (e.g., {@code :id:}).
-     * Parameters that will receive multiple values should be mapped inside {@code :++:} (e.g., {@code :ids++:}).
+     * A non-blank value declares the SQL and must contain named parameters inside {@code ::}
+     * for simple parameters (e.g., {@code :id:}). Parameters that will receive multiple values
+     * should be mapped inside {@code :++:} (e.g., {@code :ids++:}). A non-blank value cannot be
+     * combined with a non-blank {@link #statementFactory()}.
+     * </p>
+     * <p>
+     * When left at the default empty string, no SQL is declared through this attribute and a
+     * non-blank {@link #statementFactory()} must supply the prepared statement instead.
      * </p>
      *
-     * @return the SQL statement with named parameters
+     * @return the SQL statement with named parameters, or the default empty string when the
+     *         statement is supplied by {@link #statementFactory()}
      */
     String value() default "";
+
+    /**
+     * Name of a DAO method that creates and binds the {@link java.sql.PreparedStatement} to
+     * execute.
+     * <p>
+     * When this attribute is non-blank, {@link #value()} must be left at its default empty
+     * string. The generated implementation opens the connection and invokes the named method
+     * instead of preparing a statement from {@link #value()} or applying generated parameter
+     * binding. The returned statement is used for the normal command execution flow.
+     * </p>
+     * <p>
+     * The referenced method must be declared in the DAO type or one of its supertypes as a
+     * concrete instance method: a {@code default} method when the DAO is an interface, or a
+     * non-private concrete method (for example {@code protected} or {@code public}) when the DAO
+     * is an abstract class. Static, private and abstract methods are not supported.
+     * </p>
+     * <p>
+     * The referenced method must accept the same parameters as the annotated method, in the same
+     * order, followed by a {@link java.sql.Connection} as its last parameter, and must return
+     * {@link java.sql.PreparedStatement}. It may declare {@code throws java.sql.SQLException}
+     * or unchecked exceptions only. The returned statement must be non-null, prepared and fully
+     * bound by the method, and must not be closed. If the method returns {@code null}, the
+     * generated implementation throws {@link NullPointerException} before executing the
+     * statement.
+     * </p>
+     * <p>
+     * The generated implementation owns the connection and the returned statement lifecycle and
+     * closes both. The factory method must not close the supplied connection. For commands that
+     * use generated keys, the factory method is responsible for preparing the statement with
+     * the corresponding generated-key options.
+     * </p>
+     *
+     * @return the name of the statement factory method, or the default empty string when SQL is
+     *         declared through {@link #value()}
+     */
+    String statementFactory() default "";
 
     /**
      * The type of write operation to perform.

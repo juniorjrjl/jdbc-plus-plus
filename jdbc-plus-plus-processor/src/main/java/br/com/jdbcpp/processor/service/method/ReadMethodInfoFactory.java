@@ -30,6 +30,7 @@ import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SIMPLE_RESUL
 import static br.com.jdbcpp.processor.dto.method.QueryType.COLLECTION;
 import static br.com.jdbcpp.processor.dto.method.QueryType.NULLABLE;
 import static br.com.jdbcpp.processor.dto.method.QueryType.OPTIONAL;
+import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static java.util.Objects.requireNonNull;
 
@@ -74,8 +75,11 @@ public class ReadMethodInfoFactory {
                 packException;
 
         final var methodInfoBuilder = builder.withReturnType(analysis.resultType())
-                .withStatement(StatementInfoFactory.create(query.value()))
                 .withPackException(methodExceptionThrow);
+
+        if (!builder.hasStatementFactory()) {
+            methodInfoBuilder.withStatement(StatementInfoFactory.create(query.value()));
+        }
 
         final SelectMethodInfoBuilder<?> selectMethodInfoBuilder;
         if (analysis.isCollection()) {
@@ -131,7 +135,7 @@ public class ReadMethodInfoFactory {
         }
 
         final var resultBuildStrategy = method.getAnnotation(ResultBuildStrategy.class);
-        if (resultBuildStrategy == null) {
+        if (isNull(resultBuildStrategy)) {
             return methodReturnType;
         }
 
@@ -164,7 +168,7 @@ public class ReadMethodInfoFactory {
     private MethodInfo simpleSelectResult(final SelectMethodInfoBuilder<?> selectMethodInfoBuilder,
                                           final TypeMirror returnType) {
         var genericType = collectionUtil.getCollectionElementType(returnType);
-        if (genericType == null) {
+        if (isNull(genericType)) {
             genericType = typeUtil.getOptionalType(returnType);
         }
         final SelectReturnStrategy<SimpleResultStrategy> strategy =
@@ -185,7 +189,7 @@ public class ReadMethodInfoFactory {
         }
 
         final var elementType = collectionUtil.getCollectionElementType(returnType);
-        return elementType != null && typeUtil.isNotSimpleType(elementType);
+        return nonNull(elementType) && typeUtil.isNotSimpleType(elementType);
     }
 
     private ResultBuildStrategyType determineStrategyType(final TypeMirror returnType,
@@ -207,11 +211,11 @@ public class ReadMethodInfoFactory {
                                       @Nullable TypeMirror collectionImplementationType) {
 
         boolean isCollection() {
-            return collectionImplementationType != null;
+            return nonNull(collectionImplementationType);
         }
 
         boolean isOptional() {
-            return containerType != null && collectionImplementationType == null;
+            return nonNull(containerType) && isNull(collectionImplementationType);
         }
     }
 

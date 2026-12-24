@@ -340,6 +340,41 @@ class DeleteMethodGeneratorTest {
                 """);
     }
 
+    @Test
+    void shouldGenerateStatementFactoryDeleteMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("deleteUser");
+        final var methodInfo = createDeleteFactoryMethod(
+                "deleteUser",
+                fixtureMethod.getReturnType(),
+                List.of(),
+                "buildDelete",
+                sqlException,
+                false,
+                null,
+                null
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public void deleteUser() throws java.sql.SQLException {
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = buildDelete(conn))
+                   {
+                    if (stmt == null) {
+                      throw new java.lang.NullPointerException("Statement factory buildDelete returned null");
+                    }
+                    stmt.executeUpdate();
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
     private DeleteMethodGenerator createGenerator() {
         final var statementBuilder = new StatementBuilder(
                 new UnparameterizedStatement(),
@@ -383,6 +418,31 @@ class DeleteMethodGeneratorTest {
                 .withParams(params)
                 .withClassPropertyMap(Map.of())
                 .withStatement(statement)
+                .withPackException(packException)
+                .withAnnotations(List.of())
+                .withOperationCustomize(operationCustomize)
+                .asWriteType(CommandType.DELETE);
+        return builder
+                .withReturnRowsAffected(returnRowsAffected)
+                .withCustomReturnType(customReturnType)
+                .build();
+    }
+
+    private DeleteMethod createDeleteFactoryMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final String statementFactory,
+            final TypeMirror packException,
+            final boolean returnRowsAffected,
+            final String customReturnType,
+            final OperationCustomize operationCustomize) {
+        final DeleteMethod.DeleteMethodBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatementFactory(statementFactory)
                 .withPackException(packException)
                 .withAnnotations(List.of())
                 .withOperationCustomize(operationCustomize)

@@ -82,8 +82,14 @@ public interface ReadMethodInfoFactoryTest {
     @ResultBuildStrategy(value = ResultBuildStrategyType.CONSTRUCTOR, collectionImplementationResult = LinkedList.class)
     List<User> findUsersByNameWithConstructorAndCustomList(String name);
 
-    @Query("SELECT name FROM users WHERE id = :id:")
+    @Query("SELECT users FROM users WHERE id = :id:")
     void invalidVoidReturn(Long id);
+
+    @Query(statementFactory = "buildName")
+    String findNameWithStatementFactory();
+
+    @Query(value = "SELECT name FROM users", statementFactory = "   ")
+    String findNameWithBlankStatementFactory();
 
     record User(Long id, String name) {}
 

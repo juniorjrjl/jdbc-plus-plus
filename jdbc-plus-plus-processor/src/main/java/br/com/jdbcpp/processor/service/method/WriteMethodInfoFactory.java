@@ -37,7 +37,10 @@ public class WriteMethodInfoFactory {
         final var methodExceptionThrow = types.isSameType(nullWriteException, packException) ?
                 sqlException:
                 packException;
-        builder.withPackException(methodExceptionThrow).withStatement(StatementInfoFactory.create(command.value()));
+        builder.withPackException(methodExceptionThrow);
+        if (!builder.hasStatementFactory()) {
+            builder.withStatement(StatementInfoFactory.create(command.value()));
+        }
         return switch (command.commandType()) {
             case INSERT -> builder.<InsertMethod.InsertMethodBuilder>asWriteType(INSERT)
                     .withCustomReturnType(command.typeCustomize().getType())

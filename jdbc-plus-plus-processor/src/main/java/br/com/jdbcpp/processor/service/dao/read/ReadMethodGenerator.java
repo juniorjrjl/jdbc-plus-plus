@@ -24,7 +24,9 @@ public abstract class ReadMethodGenerator<T extends MethodInfo> extends Abstract
 
         buildStatement(methodBuilder, methodInfo, connectionCall, Collections.emptyList());
 
-        if (!methodInfo.unParameterizedStatement()) {
+        final var needsResultSetResource = methodInfo.hasStatementFactory() ||
+                !methodInfo.unParameterizedStatement();
+        if (needsResultSetResource) {
             methodBuilder.beginControlFlow(
                     "try (final var $N = $N.executeQuery())",
                     RESULT_SET_VAR,
@@ -34,7 +36,7 @@ public abstract class ReadMethodGenerator<T extends MethodInfo> extends Abstract
 
         buildResult(methodInfo, methodBuilder);
 
-        if (!methodInfo.unParameterizedStatement()) {
+        if (needsResultSetResource) {
             methodBuilder.endControlFlow();
         }
 
