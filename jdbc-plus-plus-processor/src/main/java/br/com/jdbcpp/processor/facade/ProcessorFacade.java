@@ -81,7 +81,7 @@ public class ProcessorFacade {
 
             if (methods.isEmpty()) {
                 final var message = String.format(
-                        "DAO interface %s must have at least one method annotated with @Query or @Commnad",
+                        "DAO interface %s must have at least one method annotated with @Query or @Command",
                         className
                 );
                 throw new InvalidDAOException(message, mappedDAO);

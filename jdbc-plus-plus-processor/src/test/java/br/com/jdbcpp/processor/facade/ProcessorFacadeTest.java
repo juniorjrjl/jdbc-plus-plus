@@ -172,7 +172,7 @@ class ProcessorFacadeTest {
         assertThatThrownBy(facade::process)
                 .isInstanceOf(InvalidDAOException.class)
                 .hasMessage(
-                        "DAO interface com.example.ProcessorFacadeTest.ProcessorFacadeTestNoMethods must have at least one method annotated with @Query or @Commnad"
+                        "DAO interface com.example.ProcessorFacadeTest.ProcessorFacadeTestNoMethods must have at least one method annotated with @Query or @Command"
                 );
 
         verify(methodInfoDelegator, never()).build(any());
