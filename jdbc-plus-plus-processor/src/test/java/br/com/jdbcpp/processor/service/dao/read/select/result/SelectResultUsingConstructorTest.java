@@ -55,6 +55,30 @@ class SelectResultUsingConstructorTest {
     }
 
     @Test
+    void shouldUseCustomTypeForResultSetGetter() {
+        final var strategies = List.of(
+                strategy("id", type(String.class), "long", null)
+        );
+        final var methodBuilder = methodBuilder();
+
+        new SelectResultUsingConstructor().build(
+                strategies,
+                "model",
+                userType(),
+                "rs",
+                methodBuilder,
+                null
+        );
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var rsId = rs.getLong("id");
+                  final var model = new com.example.SelectResultUsingConstructorTest.User(rsId);
+                }
+                """);
+    }
+
+    @Test
     void shouldBuildConstructorWithEmptyColumnMapRanges() {
         final var strategies = List.of(strategy("id", type(String.class), null));
         final var operationCustomize = new OperationCustomize(null, null, null, List.of(), List.of());
@@ -197,6 +221,13 @@ class SelectResultUsingConstructorTest {
     private ConstructorStrategy strategy(final String name,
                                          final TypeMirror type,
                                          final Integer resultSetIndex) {
+        return strategy(name, type, null, resultSetIndex);
+    }
+
+    private ConstructorStrategy strategy(final String name,
+                                         final TypeMirror type,
+                                         final String customReturnType,
+                                         final Integer resultSetIndex) {
         return new ConstructorStrategy(
                 name,
                 type,
@@ -204,7 +235,7 @@ class SelectResultUsingConstructorTest {
                 List.of(),
                 null,
                 resultSetIndex,
-                null
+                customReturnType
         );
     }
 

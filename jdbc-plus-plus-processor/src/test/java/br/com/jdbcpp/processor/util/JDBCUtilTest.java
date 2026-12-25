@@ -2,6 +2,7 @@ package br.com.jdbcpp.processor.util;
 
 import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.TypeName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -46,6 +47,35 @@ class JDBCUtilTest {
                 "1"
         );
         assertThat(result).isEqualTo(expected);
+    }
+
+    @Test
+    void shouldUseCustomTypeForPrepareStatementSetter() {
+        final var result = JDBCUtil.getPrepareStatementSetter(
+                "fieldName",
+                "long",
+                TypeName.get(Long.class),
+                "ps",
+                "1"
+        );
+        assertThat(result).isEqualTo("ps.setLong(1, fieldName)");
+    }
+
+    @Test
+    void shouldUseCustomTypeForResultSetGetter() {
+        final var builder = MethodSpec.methodBuilder("testMethod");
+        final var result = JDBCUtil.getResultSetGetter(
+                "long",
+                TypeName.get(String.class),
+                "\"column\"",
+                "rs",
+                "fieldName",
+                true,
+                builder
+        );
+        assertThat(result).isEqualTo("rsFieldName");
+        assertThat(builder.build().toString())
+                .contains("final var rsFieldName = rs.getLong(\"column\");");
     }
 
     private static Stream<Arguments> resultSetGetterArguments(final String expectedVarName) {

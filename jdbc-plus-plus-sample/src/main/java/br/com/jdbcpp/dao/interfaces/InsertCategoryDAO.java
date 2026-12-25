@@ -1,5 +1,6 @@
 package br.com.jdbcpp.dao.interfaces;
 
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
 import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.write.Command;
 import br.com.jdbcpp.api.DAO;
@@ -9,6 +10,7 @@ import br.com.jdbcpp.dto.category.CategoryTypeEnum;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTO;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTOWithIgnoreProp;
 import br.com.jdbcpp.dto.category.insert.CategoryDTO;
+import br.com.jdbcpp.dto.category.insert.CategoryInputTypeCustomizeDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 
 import java.sql.Connection;
@@ -66,6 +68,14 @@ public interface InsertCategoryDAO {
 
     @Command(value = "INSERT INTO categories (name) VALUES (:name:)")
     void insertInsertEnumCustomMethod(@InputParam(statementField = "name", enumMethodValue = "getEnumNameLowerCase") final CategoryTypeEnum category) throws SQLException;
+
+    @Command(value = "INSERT INTO categories (name, priority) VALUES (:name:, :priority:)")
+    void insertWithCustomType(final CategoryInputTypeCustomizeDTO dto) throws SQLException;
+
+    @Command(value = "INSERT INTO categories (name, priority) VALUES (:name:, :priority:)")
+    void insertSimpleWithCustomType(final String name,
+                                    @InputParam(typeCustomize = JDBCITypeConverterEnum.LONG) final Long priority)
+            throws SQLException;
 
 
     @Command(value = """

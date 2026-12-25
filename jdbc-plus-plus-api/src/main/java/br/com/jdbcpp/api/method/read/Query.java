@@ -54,9 +54,11 @@ public @interface Query {
      * </p>
      * <p>
      * The referenced method must be declared in the DAO type or one of its supertypes as a
-     * concrete instance method: a {@code default} method when the DAO is an interface, or a
-     * non-private concrete method (for example {@code protected} or {@code public}) when the DAO
-     * is an abstract class. Static, private and abstract methods are not supported.
+     * concrete instance method that is {@code public} or {@code protected}, or package-private
+     * when declared in the same package as the DAO type. Static, private and abstract methods are
+     * not supported. Thus an interface DAO can reference a {@code default} method, and an
+     * abstract class DAO can reference a concrete {@code public}/{@code protected} (or
+     * same-package package-private) method.
      * </p>
      * <p>
      * The referenced method must accept the same parameters as the annotated method, in the same

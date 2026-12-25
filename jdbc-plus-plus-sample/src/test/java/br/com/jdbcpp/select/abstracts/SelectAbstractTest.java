@@ -459,6 +459,36 @@ abstract class SelectAbstractTest {
     }
 
     @Test
+    void selectClassUsingCustomType() throws SQLException {
+        final var categoryType = CategoryTypeEnum.TECHNOLOGY;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findCustomTypeClassByName(categoryType.name());
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getId()).isEqualTo(String.valueOf(id));
+        assertThat(actual.getName()).isEqualTo(categoryType.name());
+        assertThat(actual.getPriority()).isEqualTo((long) categoryType.ordinal());
+        assertThat(actual.getCreatedAt()).isNotNull();
+        assertThat(actual.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void selectRecordUsingCustomType() throws SQLException {
+        final var categoryType = CategoryTypeEnum.HEALTH;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findCustomTypeRecordByName(categoryType.name());
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.id()).isEqualTo(String.valueOf(id));
+        assertThat(actual.name()).isEqualTo(categoryType.name());
+        assertThat(actual.priority()).isEqualTo((long) categoryType.ordinal());
+        assertThat(actual.createdAt()).isNotNull();
+        assertThat(actual.updatedAt()).isNotNull();
+    }
+
+    @Test
     void selectWithPackedException() {
         assertThatThrownBy(() -> selectCategoryDAO.findRecordsWithPackedException())
                 .isInstanceOf(CustomSQLException.class)

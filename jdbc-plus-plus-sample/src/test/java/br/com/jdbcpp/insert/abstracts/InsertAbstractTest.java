@@ -13,6 +13,7 @@ import br.com.jdbcpp.dto.category.CategoryTypeEnum;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTO;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTOWithIgnoreProp;
 import br.com.jdbcpp.dto.category.insert.CategoryDTO;
+import br.com.jdbcpp.dto.category.insert.CategoryInputTypeCustomizeDTO;
 import br.com.jdbcpp.dto.user.insert.UserInsertPKUUIDDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 import br.com.jdbcpp.util.DatabaseCapability;
@@ -179,6 +180,38 @@ abstract class InsertAbstractTest {
         assertThat(category.updatedAt()).isNotNull();
     }
 
+
+    @Test
+    void insertWithCustomTypeForInputMapping() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = (long) customFaker.number().numberBetween(1, 100);
+
+        insertCategoryDAO.insertWithCustomType(new CategoryInputTypeCustomizeDTO(name, priority));
+
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+        assertThat(category.getCreatedAt()).isNotNull();
+        assertThat(category.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void insertSimpleParamWithCustomTypeForInputMapping() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = (long) customFaker.number().numberBetween(1, 100);
+
+        insertCategoryDAO.insertSimpleWithCustomType(name, priority);
+
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+        assertThat(category.getCreatedAt()).isNotNull();
+        assertThat(category.getUpdatedAt()).isNotNull();
+    }
 
     @Test
     void insertClassParamsReturnRecord() throws SQLException {

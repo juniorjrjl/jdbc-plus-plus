@@ -15,6 +15,7 @@ import util.extension.MicroProcessorExtension;
 import util.extension.ProcessingEnv;
 
 import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.List;
 
@@ -222,6 +223,81 @@ class StatementInputBuilderTest {
                 void test() {
                   var paramIndex = 1;
                   stmt.setString(paramIndex++, status.code());
+                }
+                """);
+    }
+
+    @Test
+    void shouldUseCustomTypeForInputSetter() {
+        final var priorityParam = SimpleParamInfo.builder()
+                .withName("priority")
+                .withType(type(Long.class))
+                .withCustomEnum(false)
+                .withContainerType(null)
+                .withQueryParamName("priority")
+                .withConvertMethod("priority")
+                .withAnnotations(List.of())
+                .withIgnore(false)
+                .withEnumMethodType(null)
+                .withCustomType("long")
+                .build();
+        final var statementInfo = new StatementInfo(
+                List.of("INSERT INTO users (priority) VALUES (?)"),
+                List.of(StatementParam.simple("priority"))
+        );
+        final var methodBuilder = methodBuilder();
+
+        createBuilder().build(
+                methodBuilder,
+                List.of(priorityParam),
+                null,
+                statementInfo,
+                resolver(List.of(priorityParam)),
+                "stmt"
+        );
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  var paramIndex = 1;
+                  stmt.setLong(paramIndex++, priority);
+                }
+                """);
+    }
+
+    @Test
+    void shouldPreferCustomTypeOverEnumMethodType() {
+        final var statusType = type("com.example.StatementInputBuilderTest.Status");
+        final var statusParam = SimpleParamInfo.builder()
+                .withName("status")
+                .withType(statusType)
+                .withCustomEnum(true)
+                .withContainerType(null)
+                .withQueryParamName("status")
+                .withConvertMethod("status.ordinal()")
+                .withAnnotations(List.of())
+                .withIgnore(false)
+                .withEnumMethodType(processingEnv.getTypeUtils().getPrimitiveType(TypeKind.INT))
+                .withCustomType("long")
+                .build();
+        final var statementInfo = new StatementInfo(
+                List.of("INSERT INTO users (status) VALUES (?)"),
+                List.of(StatementParam.simple("status"))
+        );
+        final var methodBuilder = methodBuilder();
+
+        createBuilder().build(
+                methodBuilder,
+                List.of(statusParam),
+                null,
+                statementInfo,
+                resolver(List.of(statusParam)),
+                "stmt"
+        );
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  var paramIndex = 1;
+                  stmt.setLong(paramIndex++, status.ordinal());
                 }
                 """);
     }

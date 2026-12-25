@@ -1,10 +1,17 @@
 package com.example;
 
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
+import br.com.jdbcpp.api.output.PropStrategy;
 import java.util.List;
 
 public class BuildConstructorStrategyTest {
 
     public static record UserWithConstructor(Long id, String name) {}
+
+    public static record UserWithCustomType(
+            @PropStrategy(typeCustomize = JDBCITypeConverterEnum.STRING) Long id,
+            String name
+    ) {}
 
     public static record UserWithoutConstructor() {}
 

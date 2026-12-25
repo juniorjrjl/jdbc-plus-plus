@@ -50,6 +50,19 @@ class BuildConstructorStrategyTest {
         assertThat(result.get(1).getResultSetIndex()).isEqualTo(2);
     }
 
+    @Test
+    void shouldReadCustomTypeFromPropStrategyOnConstructorParameter() throws Exception {
+        final var typeElement = getTypeElement("UserWithCustomType");
+        final var strategy = buildConstructorStrategyInstance();
+
+        final var result = strategy.generateStrategyInfo(typeElement.asType(), "testMethod");
+
+        assertThat(result).hasSize(2);
+        assertThat(result.getFirst()).isInstanceOf(ConstructorStrategy.class);
+        assertThat(((ConstructorStrategy) result.getFirst()).getCustomReturnType()).isEqualTo("java.lang.String");
+        assertThat(((ConstructorStrategy) result.get(1)).getCustomReturnType()).isNull();
+    }
+
     private static final List<Arguments> shouldThrowExceptionWhenUsingInvalidClassConfiguration =
             List.of(
                     Arguments.of("UserWithNoParamConstructor", List.of("UserWithNoParamConstructor", "must have a public constructor with parameters")),

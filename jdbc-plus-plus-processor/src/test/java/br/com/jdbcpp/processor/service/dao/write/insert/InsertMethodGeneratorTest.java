@@ -237,6 +237,54 @@ class InsertMethodGeneratorTest {
     }
 
     @Test
+    void shouldUsePrimitiveCustomReturnTypeForGeneratedKey() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("insertUserWithCustomReturnType");
+        final var methodInfo = createInsertMethod(
+                "insertUserWithCustomReturnTypeLong",
+                fixtureMethod.getReturnType(),
+                List.of(simpleParam("name", fixtureMethod)),
+                statement(
+                        "INSERT INTO users (name) VALUES (?)",
+                        List.of(StatementParam.simple("name"))
+                ),
+                sqlException,
+                false,
+                List.of("id"),
+                "long",
+                null
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.lang.Object insertUserWithCustomReturnTypeLong(final java.lang.String name) throws
+                    java.sql.SQLException {
+                  final var statement = "INSERT INTO users (name) VALUES (?)";
+                  try (final var conn = dataSource.getConnection();
+                  final var stmt = conn.prepareStatement(statement, new String[] { "id" }))
+                   {
+                    var paramIndex = 1;
+                    stmt.setString(paramIndex++, name);
+                    stmt.executeUpdate();
+                    try (final var generatedKeys = stmt.getGeneratedKeys()) {
+                      if (generatedKeys.next()) {
+                        final var generatedPK = generatedKeys.getLong(1);
+                        return generatedPK;
+                      } else {
+                        throw new java.lang.IllegalStateException("Generated keys not found");
+                      }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
     void shouldUseResultSetMapForGeneratedKey() {
         final var sqlException = type(SQLException.class);
         final var fixtureMethod = getMethod("insertUserWithResultSetMap");

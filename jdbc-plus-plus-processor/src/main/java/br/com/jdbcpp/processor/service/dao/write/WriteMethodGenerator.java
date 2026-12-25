@@ -13,9 +13,7 @@ import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
-import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 
 public abstract class WriteMethodGenerator<T extends MethodInfo> extends AbstractMethodGenerator<T> {
@@ -67,9 +65,6 @@ public abstract class WriteMethodGenerator<T extends MethodInfo> extends Abstrac
         final var generatedPK = "generatedPK";
         final var generatedKeys = "generatedKeys";
         final var returnType = TypeName.get(methodInfo.getReturnType());
-        final var customReturnTypeName = Optional.ofNullable(customReturnType)
-                .map(ClassName::bestGuess)
-                .orElse(null);
         methodBuilder.addStatement(executeCall, STATEMENT_VAR);
         methodBuilder.beginControlFlow("try (final var $N = $N.getGeneratedKeys())", generatedKeys, STATEMENT_VAR);
         methodBuilder.beginControlFlow("if ($N.next())", generatedKeys);
@@ -81,7 +76,8 @@ public abstract class WriteMethodGenerator<T extends MethodInfo> extends Abstrac
             methodBuilder.addStatement("return $N($N, $L)", operationCustomize.resultSetMap(), generatedKeys, 1);
         } else {
             JDBCUtil.getResultSetGetter(
-                    isNull(customReturnTypeName) ? returnType : customReturnTypeName,
+                    customReturnType,
+                    returnType,
                     "1",
                     generatedKeys,
                     generatedPK,

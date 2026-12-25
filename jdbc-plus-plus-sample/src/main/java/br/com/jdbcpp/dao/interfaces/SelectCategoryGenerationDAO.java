@@ -7,6 +7,8 @@ import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
 import br.com.jdbcpp.dto.category.select.CategoryCustomSetterClassDTO;
+import br.com.jdbcpp.dto.category.select.CategoryCustomTypeClassDTO;
+import br.com.jdbcpp.dto.category.select.CategoryCustomTypeRecordDTO;
 import br.com.jdbcpp.dto.category.select.CategoryFilterClass;
 import br.com.jdbcpp.dto.category.select.CategoryFilterMappedClass;
 import br.com.jdbcpp.dto.category.select.CategoryFilterRecord;
@@ -287,6 +289,28 @@ public interface SelectCategoryGenerationDAO {
              WHERE name = :name:
             """)
     CategoryCustomSetterClassDTO findCustomSetterClassByName(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    CategoryCustomTypeClassDTO findCustomTypeClassByName(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    CategoryCustomTypeRecordDTO findCustomTypeRecordByName(final String name) throws SQLException;
 
     @Query(value = """
             SELECT id,

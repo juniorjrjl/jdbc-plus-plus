@@ -66,6 +66,18 @@ class BuildSetterStrategyTest {
     }
 
     @Test
+    void shouldReadCustomTypeFromPropStrategy() throws Exception {
+        final var typeElement = getTypeElement("UserWithCustomType");
+        final var strategy = buildSetterStrategyInstance();
+
+        final var result = strategy.generateStrategyInfo(typeElement);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst()).isInstanceOf(SetterStrategy.class);
+        assertThat(((SetterStrategy) result.getFirst()).getCustomReturnType()).isEqualTo("long");
+    }
+
+    @Test
     void shouldIgnoreFieldMarkedAsIgnored() throws Exception {
         final var typeElement = getTypeElement("UserWithIgnoredField");
         final var strategy = buildSetterStrategyInstance();

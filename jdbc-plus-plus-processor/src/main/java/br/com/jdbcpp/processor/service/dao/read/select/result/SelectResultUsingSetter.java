@@ -74,6 +74,7 @@ public class SelectResultUsingSetter {
                                      final String resultSetVar,
                                      final MethodSpec.Builder builder) {
         return JDBCUtil.getResultSetGetter(
+                strategy.getCustomReturnType(),
                 TypeName.get(strategy.getType()),
                 ResultColumnAccessor.columnAccessor(strategy),
                 resultSetVar,

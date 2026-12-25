@@ -131,6 +131,7 @@ public class StatementInputBuilder {
         if (isNull(leafParam.getContainerType())) {
             final var stmtSetter = JDBCUtil.getPrepareStatementSetter(
                     path,
+                    leafParam.getCustomType(),
                     setterType(leafParam),
                     statementVar,
                     paramIndexExpression
@@ -140,6 +141,7 @@ public class StatementInputBuilder {
             methodBuilder.beginControlFlow("for (final var x : $N)", path);
             final var stmtSetter = JDBCUtil.getPrepareStatementSetter(
                     "x",
+                    leafParam.getCustomType(),
                     setterType(leafParam),
                     statementVar,
                     paramIndexExpression

@@ -84,6 +84,7 @@ public final class SimpleParamInfoFactory {
                 .withConvertMethod(convertMethod)
                 .withIgnore(inputParam.ignore())
                 .withEnumMethodType(enumMethod == null ? null : enumMethod.returnType())
+                .withCustomType(inputParam.typeCustomize().getType())
                 .build();
     }
 
