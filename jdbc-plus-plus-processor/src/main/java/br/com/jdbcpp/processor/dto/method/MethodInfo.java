@@ -14,6 +14,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
+
 public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, UpdateMethod,
         SelectNullableMethodInfo, SelectOptionalMethodInfo, SelectCollectionMethodInfo {
 
@@ -21,7 +24,10 @@ public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, Upda
     protected final TypeMirror returnType;
     protected final List<ParamInfo> params;
     protected final Map<String, List<ParamInfo>> classPropertyMap;
+    @Nullable
     protected final StatementInfo statement;
+    @Nullable
+    protected final String statementFactory;
     protected final TypeMirror packException;
     protected List<? extends AnnotationMirror> annotations;
     @Nullable
@@ -31,16 +37,22 @@ public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, Upda
                          final TypeMirror returnType,
                          final List<ParamInfo> params,
                          final Map<String, List<ParamInfo>> classPropertyMap,
-                         final StatementInfo statement,
+                         @Nullable final StatementInfo statement,
+                         @Nullable final String statementFactory,
                          final TypeMirror packException,
                          final List<? extends AnnotationMirror> annotations,
-                         @Nullable
-                         final OperationCustomize operationCustomize) {
+                         @Nullable final OperationCustomize operationCustomize) {
+        if ((isNull(statement)) == (isNull(statementFactory))) {
+            throw new IllegalArgumentException(
+                    "Exactly one of statement or statementFactory is required"
+            );
+        }
         this.name = name;
         this.returnType = returnType;
         this.classPropertyMap = classPropertyMap;
         this.params = params;
         this.statement = statement;
+        this.statementFactory = statementFactory;
         this.packException = packException;
         this.annotations = annotations;
         this.operationCustomize = operationCustomize;
@@ -62,8 +74,18 @@ public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, Upda
         return params;
     }
 
+    @Nullable
     public StatementInfo getStatement() {
         return statement;
+    }
+
+    @Nullable
+    public String getStatementFactory() {
+        return statementFactory;
+    }
+
+    public boolean hasStatementFactory() {
+        return statementFactory != null;
     }
 
     public TypeMirror getPackException() {
@@ -109,6 +131,8 @@ public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, Upda
         @Nullable
         protected StatementInfo statement;
         @Nullable
+        protected String statementFactory;
+        @Nullable
         protected TypeMirror packException;
         @Nullable
         protected List<? extends AnnotationMirror> annotations;
@@ -135,9 +159,20 @@ public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, Upda
             return this;
         }
 
-        public  MethodInfoBuilder withStatement(final StatementInfo statement) {
+        public MethodInfoBuilder withStatement(final StatementInfo statement) {
             this.statement = statement;
             return this;
+        }
+
+        public MethodInfoBuilder withStatementFactory(@Nullable final String statementFactory) {
+            this.statementFactory = isNull(statementFactory) || statementFactory.isBlank() ?
+                    null :
+                    statementFactory;
+            return this;
+        }
+
+        public boolean hasStatementFactory() {
+            return nonNull(statementFactory);
         }
 
         public MethodInfoBuilder withPackException(final TypeMirror packException) {

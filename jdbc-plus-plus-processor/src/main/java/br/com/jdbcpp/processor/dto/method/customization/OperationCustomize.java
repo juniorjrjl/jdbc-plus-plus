@@ -1,6 +1,6 @@
 package br.com.jdbcpp.processor.dto.method.customization;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 public record OperationCustomize(
@@ -8,6 +8,8 @@ public record OperationCustomize(
         String inputMap,
         @Nullable
         String resultSetMap,
+        @Nullable
+        String fullColumnMap,
         List<InputMapRangeInfo> inputMapRange,
         List<ColumnMapRangeInfo> columnMapRange
 ) {

@@ -26,24 +26,28 @@ import br.com.jdbcpp.processor.service.method.MethodInfoDelegator;
 import br.com.jdbcpp.processor.service.method.ReadMethodInfoFactory;
 import br.com.jdbcpp.processor.service.method.WriteMethodInfoFactory;
 import br.com.jdbcpp.processor.service.parameter.ClassParamInfoFactory;
+import br.com.jdbcpp.processor.service.parameter.InputParamResolver;
 import br.com.jdbcpp.processor.service.parameter.ParamPathExtractor;
 import br.com.jdbcpp.processor.service.parameter.ParameterInfoDelegator;
 import br.com.jdbcpp.processor.service.parameter.SimpleParamInfoFactory;
+import br.com.jdbcpp.processor.service.validation.CustomizationValidator;
 import br.com.jdbcpp.processor.service.validation.DAOValidator;
 import br.com.jdbcpp.processor.service.validation.MethodValidator;
 import br.com.jdbcpp.processor.util.ArrayUtil;
 import br.com.jdbcpp.processor.util.CollectionUtil;
-import br.com.jdbcpp.processor.util.LambdaUtil;
 import br.com.jdbcpp.processor.util.TypeUtil;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
-import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.Elements;
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 public class ProcessorContext {
 
@@ -55,6 +59,11 @@ public class ProcessorContext {
     private static final String LONG_CANONICAL_NAME = Long.class.getCanonicalName();
     private static final String INTEGER_CANONICAL_NAME = Integer.class.getCanonicalName();
     private static final String COLLECTION_CANONICAL_NAME = Collection.class.getCanonicalName();
+    private static final String RESULT_SET_CANONICAL_NAME = ResultSet.class.getCanonicalName();
+    private static final String CONNECTION_CANONICAL_NAME = Connection.class.getCanonicalName();
+    private static final String PREPARED_STATEMENT_CANONICAL_NAME = PreparedStatement.class.getCanonicalName();
+    private static final String RUNTIME_EXCEPTION_CANONICAL_NAME = RuntimeException.class.getCanonicalName();
+    private static final String ERROR_CANONICAL_NAME = Error.class.getCanonicalName();
 
     private final ProcessorFacade processorFacade;
 
@@ -64,30 +73,19 @@ public class ProcessorContext {
         final var elements = processingEnvironment.getElementUtils();
         final var filer = processingEnvironment.getFiler();
 
-        final var dataSourceElement = Optional.ofNullable(elements.getTypeElement(DATA_SOURCE_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("DataSource not found")));
-        final var sqlExceptionElement = Optional.ofNullable(elements.getTypeElement(SQL_EXCEPTION_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("SQLException not found")));
-        final var nullWriteException = Optional.ofNullable(elements.getTypeElement(NULL_WRITE_EXCEPTION_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("NullWriteException not found")));
-        final var nullReadException = Optional.ofNullable(elements.getTypeElement(NULL_READ_EXCEPTION_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("NullReadException not found")));
-        final var throwableElement = Optional.ofNullable(elements.getTypeElement(THROWABLE_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("Throwable not found")));
-        final var longElement = Optional.ofNullable(elements.getTypeElement(LONG_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("Long not found")));
-        final var integerElement = Optional.ofNullable(elements.getTypeElement(INTEGER_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("Integer not found")));
-        final var collectionElement = Optional.ofNullable(elements.getTypeElement(COLLECTION_CANONICAL_NAME))
-                .map(TypeElement::asType)
-                .orElseThrow(LambdaUtil.unchecked(() -> new ProcessorContextInitialization("Collection not found")));
+        final var dataSourceElement = resolveType(elements, DATA_SOURCE_CANONICAL_NAME, "DataSource");
+        final var sqlExceptionElement = resolveType(elements, SQL_EXCEPTION_CANONICAL_NAME, "SQLException");
+        final var nullWriteException = resolveType(elements, NULL_WRITE_EXCEPTION_CANONICAL_NAME, "NullWriteException");
+        final var nullReadException = resolveType(elements, NULL_READ_EXCEPTION_CANONICAL_NAME, "NullReadException");
+        final var throwableElement = resolveType(elements, THROWABLE_CANONICAL_NAME, "Throwable");
+        final var longElement = resolveType(elements, LONG_CANONICAL_NAME, "Long");
+        final var integerElement = resolveType(elements, INTEGER_CANONICAL_NAME, "Integer");
+        final var collectionElement = resolveType(elements, COLLECTION_CANONICAL_NAME, "Collection");
+        final var resultSetElement = resolveType(elements, RESULT_SET_CANONICAL_NAME, "ResultSet");
+        final var connectionElement = resolveType(elements, CONNECTION_CANONICAL_NAME, "Connection");
+        final var preparedStatementElement = resolveType(elements, PREPARED_STATEMENT_CANONICAL_NAME, "PreparedStatement");
+        final var runtimeExceptionElement = resolveType(elements, RUNTIME_EXCEPTION_CANONICAL_NAME, "RuntimeException");
+        final var errorElement = resolveType(elements, ERROR_CANONICAL_NAME, "Error");
 
 
         final var daoValidator = new DAOValidator(types, elements, DATA_SOURCE_CANONICAL_NAME, dataSourceElement);
@@ -98,16 +96,16 @@ public class ProcessorContext {
 
         final var constructorFactory = new ConstructorFactory(arrayUtil, collectionUtil, types);
 
+        final var inputParamResolver = new InputParamResolver(types, elements, typeUtil);
         final var simpleParamInfoFactory = new SimpleParamInfoFactory(
-                types,
-                elements,
+                inputParamResolver,
                 arrayUtil,
                 collectionUtil,
                 typeUtil
         );
-        final var classParamInfoFactory =  new ClassParamInfoFactory(
+        final var classParamInfoFactory = new ClassParamInfoFactory(
                 types,
-                elements,
+                inputParamResolver,
                 arrayUtil,
                 collectionUtil,
                 typeUtil
@@ -147,6 +145,17 @@ public class ProcessorContext {
                 sqlExceptionElement
         );
 
+        final var customizationValidator = new CustomizationValidator(
+                elements,
+                types,
+                resultSetElement,
+                connectionElement,
+                preparedStatementElement,
+                sqlExceptionElement,
+                runtimeExceptionElement,
+                errorElement
+        );
+
         final var buildConstructorStrategy = new BuildConstructorStrategy(
                 types,
                 typeUtil,
@@ -182,7 +191,8 @@ public class ProcessorContext {
                 writeMethodInfoFactory,
                 methodValidator,
                 readMethodInfoFactory,
-                typeUtil
+                typeUtil,
+                customizationValidator
         );
 
         this.processorFacade = new ProcessorFacade(
@@ -199,6 +209,16 @@ public class ProcessorContext {
 
     public ProcessorFacade getProcessorFacade() {
         return processorFacade;
+    }
+
+    private static TypeMirror resolveType(final Elements elements,
+                                          final String canonicalName,
+                                          final String displayName) throws ProcessorContextInitialization {
+        final var typeElement = elements.getTypeElement(canonicalName);
+        if (typeElement == null) {
+            throw new ProcessorContextInitialization(displayName + " not found");
+        }
+        return typeElement.asType();
     }
 
 }

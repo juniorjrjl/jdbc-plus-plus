@@ -1,22 +1,42 @@
 package com.example;
 
+import java.util.List;
+import java.util.Set;
+
 public interface SelectCollectionMethodGeneratorTest {
+
+    List<User> listUsers() throws java.sql.SQLException;
+
+    List<User> listUsersById(long id) throws java.sql.SQLException;
+
+    Set<User> setUsers() throws java.sql.SQLException;
+
+    List<User> linkedUsers() throws java.sql.SQLException;
+
+    List<String> listNames() throws java.sql.SQLException;
+
     static class User {
         private String id;
-        
+
         public User() {
         }
-        
+
         public User(String id) {
             this.id = id;
         }
-        
+
         public void setId(String id) {
             this.id = id;
         }
-        
+
         public String getId() {
             return id;
+        }
+    }
+
+    class CustomException extends RuntimeException {
+        public CustomException(final Throwable cause) {
+            super(cause);
         }
     }
 

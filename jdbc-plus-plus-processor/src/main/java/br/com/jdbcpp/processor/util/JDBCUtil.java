@@ -2,6 +2,9 @@ package br.com.jdbcpp.processor.util;
 
 import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.TypeName;
+import org.jspecify.annotations.Nullable;
+
+import static java.util.Objects.nonNull;
 
 public final class JDBCUtil {
 
@@ -11,7 +14,16 @@ public final class JDBCUtil {
                                                    final TypeName type,
                                                    final String prepareStmtVar,
                                                    final String paramIndex) {
-        return switch (type.toString()) {
+        return getPrepareStatementSetter(name, null, type, prepareStmtVar, paramIndex);
+    }
+
+    public static String getPrepareStatementSetter(final String name,
+                                                   @Nullable final String customType,
+                                                   final TypeName type,
+                                                   final String prepareStmtVar,
+                                                   final String paramIndex) {
+        final var typeName = nonNull(customType) ? customType : type.toString();
+        return switch (typeName) {
             case "int" -> String.format("%s.setInt(%s, %s)", prepareStmtVar, paramIndex, name);
             case "long" -> String.format("%s.setLong(%s, %s)", prepareStmtVar, paramIndex, name);
             case "double" -> String.format("%s.setDouble(%s, %s)", prepareStmtVar, paramIndex, name);
@@ -35,9 +47,19 @@ public final class JDBCUtil {
                                             final String varName,
                                             final boolean setVarPrefix,
                                             final MethodSpec.Builder builder) {
-        final String typeName = type.toString();
+        return getResultSetGetter(null, type, columnAccessor, resultSetVar, varName, setVarPrefix, builder);
+    }
+
+    public static String getResultSetGetter(@Nullable final String customType,
+                                            final TypeName type,
+                                            final String columnAccessor,
+                                            final String resultSetVar,
+                                            final String varName,
+                                            final boolean setVarPrefix,
+                                            final MethodSpec.Builder builder) {
+        final String typeName = nonNull(customType) ? customType : type.toString();
         final var rsVarName = (setVarPrefix) ?
-                "rs"+ varName.substring(0, 1).toUpperCase() + varName.substring(1) :
+                getResultSetVarName(varName) :
                 varName;
         switch (typeName) {
             case "int", "java.lang.Integer" -> builder.addStatement("final var $L = $L.getInt($L)", rsVarName, resultSetVar, columnAccessor);
@@ -56,6 +78,10 @@ public final class JDBCUtil {
             default -> builder.addStatement("final var $L = $L.getObject($L, $T.class)", rsVarName, resultSetVar, columnAccessor, type);
         }
         return rsVarName;
+    }
+
+    public static String getResultSetVarName(final String varName) {
+        return "rs" + varName.substring(0, 1).toUpperCase() + varName.substring(1);
     }
 
 }

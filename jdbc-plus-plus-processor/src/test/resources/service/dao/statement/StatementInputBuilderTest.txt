@@ -1,0 +1,13 @@
+package com.example;
+
+public class StatementInputBuilderTest {
+
+    public enum Status {
+        ACTIVE;
+
+        public String code() {
+            return "A";
+        }
+    }
+
+}

@@ -26,8 +26,9 @@ public @interface PropStrategy {
      * <p>
      * When using {@link ResultBuildStrategyType#SETTER},
      * this specifies the method name to invoke instead of the standard JavaBean setter.
-     * For example, specifying "changeId" would invoke the {@code changeId()} method
-     * instead of the default {@code setId()} method.
+     * For example, specifying {@code "changeId"} invokes {@code changeId(mappedValue)}
+     * with the mapped result-set value instead of the default {@code setId(mappedValue)}
+     * method.
      * </p>
      *
      * @return the custom setter method name, or empty string to use the default setter
@@ -53,7 +54,22 @@ public @interface PropStrategy {
     boolean ignore() default false;
 
     /**
-     * Used to customize Output type in result set.
+     * Overrides the JDBC {@link java.sql.ResultSet} getter used when reading this property.
+     * <p>
+     * The selected {@link JDBCITypeConverterEnum} constant's
+     * {@link JDBCITypeConverterEnum#getType() type string} selects the generated getter (for
+     * example {@code STRING} generates {@code getString(...)}) instead of the declared field or
+     * constructor parameter type. Applies to both setter and constructor result mapping.
+     * {@link JDBCITypeConverterEnum#NONE} (the default) keeps the getter selected from the
+     * declared Java type.
+     * </p>
+     * <p>
+     * The processor does not validate that the value returned by the selected getter is assignable
+     * to the setter or constructor parameter; an incompatible combination fails when the
+     * generated source is compiled.
+     * </p>
+     *
+     * @return the enum constant selecting the JDBC getter, or {@link JDBCITypeConverterEnum#NONE}
      */
     JDBCITypeConverterEnum typeCustomize() default JDBCITypeConverterEnum.NONE;
 

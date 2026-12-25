@@ -6,12 +6,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import util.extension.Fixture;
-import util.extension.FixtureElement;
 import util.extension.MicroProcessorExtension;
 import util.extension.ProcessingEnv;
 
 import javax.annotation.processing.ProcessingEnvironment;
-import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
 import java.util.List;
 
@@ -26,8 +24,6 @@ class ParamPathExtractorTest {
 
     @ProcessingEnv
     private ProcessingEnvironment processingEnv;
-    @FixtureElement
-    private TypeElement fixture;
 
     private ParamPathExtractor extractor;
 

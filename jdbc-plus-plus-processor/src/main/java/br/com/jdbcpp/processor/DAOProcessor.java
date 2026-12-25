@@ -3,10 +3,8 @@ package br.com.jdbcpp.processor;
 import br.com.jdbcpp.processor.context.ProcessorContext;
 import br.com.jdbcpp.processor.exception.JDBCPlusPlusProcessorException;
 import br.com.jdbcpp.processor.exception.ReadDAOFacadeException;
-import com.google.auto.service.AutoService;
 
 import javax.annotation.processing.AbstractProcessor;
-import javax.annotation.processing.Processor;
 import javax.annotation.processing.RoundEnvironment;
 import javax.annotation.processing.SupportedAnnotationTypes;
 import javax.annotation.processing.SupportedSourceVersion;
@@ -17,7 +15,6 @@ import java.util.Set;
 import static javax.lang.model.SourceVersion.RELEASE_21;
 
 @SupportedAnnotationTypes("br.com.jdbcpp.api.DAO")
-@AutoService(Processor.class)
 @SupportedSourceVersion(RELEASE_21)
 public class DAOProcessor extends AbstractProcessor {
 

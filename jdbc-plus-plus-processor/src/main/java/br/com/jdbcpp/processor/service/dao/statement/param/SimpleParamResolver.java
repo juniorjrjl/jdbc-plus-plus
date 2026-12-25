@@ -31,20 +31,22 @@ public class SimpleParamResolver implements StatementParamResolver {
 
     @Override
     public SimpleParamInfo getParamInfo(final String queryParamName) {
-        return params.stream()
-                .filter(p -> p.getQueryParamName().equals(queryParamName))
-                .findFirst()
-                .orElseGet(() -> params.stream()
-                        .filter(p -> p.getName().equals(queryParamName))
-                        .findFirst()
-                        .orElseThrow(() -> {
-                            final var message = String.format(
-                                    "Param %s not found in method %s",
-                                    queryParamName,
-                                    methodName
-                            );
-                            return new IllegalArgumentException(message);
-                        }));
+        for (final var param : params) {
+            if (param.getQueryParamName().equals(queryParamName)) {
+                return param;
+            }
+        }
+        for (final var param : params) {
+            if (param.getName().equals(queryParamName)) {
+                return param;
+            }
+        }
+        final var message = String.format(
+                "Param %s not found in method %s",
+                queryParamName,
+                methodName
+        );
+        throw new IllegalArgumentException(message);
     }
 
     @Override

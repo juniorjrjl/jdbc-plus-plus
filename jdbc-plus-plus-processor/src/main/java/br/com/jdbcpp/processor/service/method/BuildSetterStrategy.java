@@ -66,7 +66,7 @@ public final class BuildSetterStrategy {
                 final var setterMethod = findSetterMethod(typeElement, field, propStrategy);
                 if (setterMethod.isEmpty()) {
                     final var message = String.format(
-                            "no setter found for field '%s' in class %s, create one or mapping using 'PropStrategy.setter'",
+                            "no setter found for field '%s' in class %s, create one or mapping using 'PropStrategy.value'",
                             fieldName,
                             typeElement.getQualifiedName()
                     );

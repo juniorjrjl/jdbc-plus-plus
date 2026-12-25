@@ -1,0 +1,145 @@
+# `@PropStrategy`
+
+[English](../../en/annotations/prop-strategy.md) | Português
+
+[Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
+
+## Finalidade
+
+`br.com.jdbcpp.api.output.PropStrategy` configura como uma classe de resultado é populada a partir de um result set de `@Query`. Ela mapeia campos ou parâmetros de construtor para colunas de resultado e seleciona setters personalizados, propriedades ignoradas, índices de coluna e uma sobrescrita de tipo de resultado.
+
+- `@Retention(SOURCE)`
+- `@Target({PARAMETER, FIELD})`
+
+## Atributos
+
+| Atributo | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `value` | `String` | `""` | Nome de método setter personalizado para mapeamento `SETTER`. Em branco, o processador usa `set<Campo>` ou um método alternativo com o nome do campo. |
+| `resultSetIndex` | `int` | `-1` | Índice de coluna do result set baseado em 1. `-1` (ou qualquer índice omitido quando o modo índice não está ativo) seleciona acesso por nome. |
+| `ignore` | `boolean` | `false` | Exclui o campo do mapeamento de resultado. A anotação ainda deve estar no campo para o processador ignorá-lo. |
+| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Sobrescreve o getter `ResultSet` usado para ler esta propriedade. A string de tipo do enum seleciona o getter (por exemplo `STRING` gera `getString`). Aplica-se tanto ao mapeamento `SETTER` quanto `CONSTRUCTOR`. `NONE` usa o getter selecionado pelo tipo declarado do campo/parâmetro de construtor. |
+
+## Onde se aplica
+
+### Mapeamento por setter (classes)
+
+`@ResultBuildStrategy(SETTER)` é o padrão para resultado `@Query` de classe. Todo campo declarado diretamente na classe de resultado deve ser anotado com `@PropStrategy`, inclusive campos ignorados.
+
+- A classe precisa de construtor sem argumentos.
+- Campos não ignorados precisam de setter público declarado na classe de resultado.
+- Se `value` não for vazio, o código gerado chama esse nome de método com o valor mapeado da coluna. O processador não valida o tipo de parâmetro do método no processamento; a compilação do código gerado impõe a assinatura.
+- Se `value` for vazio, o processador procura:
+  1. método público chamado `set<NomeDoCampo>` com um parâmetro exatamente do tipo do campo;
+  2. caso não exista, método público chamado exatamente `<nomeDoCampo>` com um parâmetro exatamente do tipo do campo.
+- Sem setter correspondente, o processamento falha com mensagem orientando criar um setter ou configurar `@PropStrategy`.
+- Falta de `@PropStrategy` em qualquer campo declarado falha no processamento com `"@PropStrategy annotation must not be null"`.
+
+### Mapeamento por construtor (records e classes `CONSTRUCTOR`)
+
+`CONSTRUCTOR` mapeia colunas para parâmetros do construtor na ordem de declaração, começando na coluna `1`. `@PropStrategy` não é obrigatória em parâmetros de construtor; quando presente, apenas `typeCustomize` é usado (para selecionar o getter `ResultSet`). Os outros atributos não são usados no mapeamento por construtor. Veja [`@ResultBuildStrategy`](result-build-strategy.md).
+
+### Modo por nome de coluna versus índice
+
+- **Modo nome:** usado quando todo campo declarado tem `@PropStrategy` e pelo menos um campo não ignorado usa o padrão/omissão `resultSetIndex = -1`. Todos os campos mapeados então leem colunas por nome; índices explícitos em outros campos são ignorados. Nomes de campo são convertidos de camelCase para snake_case (`createdAt` → `"created_at"`). Use aliases SQL quando o nome da coluna não corresponder ao snake_case do campo.
+- **Modo índice:** ativo quando todo campo declarado tem `@PropStrategy` e todo campo não ignorado tem índice explícito diferente de `-1` (campos ignorados podem omitir ou usar `-1`). O índice mínimo deve ser `1` e o conjunto de índices deve cobrir uma faixa contígua de `1` até o máximo. Índices são baseados em 1 e validados apenas para faixa/cobertura; índices duplicados não são rejeitados pelo processador, então evite-os.
+- Falta de `@PropStrategy` em qualquer campo declarado sempre falha no processamento (mesmo que o campo seria ignorado), com `"@PropStrategy annotation must not be null"`.
+- Erros de modo índice são reportados no processamento, por exemplo quando o mínimo não é `1` ou quando há lacunas na sequência.
+
+## Exemplos
+
+Setters padrão por nome de coluna:
+
+```java
+public class CategorySelectClassDTO {
+    @PropStrategy
+    private long id;
+    @PropStrategy
+    private String name;
+    @PropStrategy
+    private Long priority;
+    @PropStrategy
+    private OffsetDateTime createdAt;
+    @PropStrategy
+    private OffsetDateTime updatedAt;
+
+    public void setId(long id) { this.id = id; }
+    public void setName(String name) { this.name = name; }
+    public void setPriority(Long priority) { this.priority = priority; }
+    public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
+    public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
+}
+```
+
+Método setter personalizado:
+
+```java
+public class CategoryCustomSetterClassDTO {
+    @PropStrategy(value = "changeId")
+    private long id;
+
+    public void changeId(final long id) {
+        this.id = id;
+    }
+    // demais campos anotados com @PropStrategy...
+}
+```
+
+Mapeamento por índice:
+
+```java
+public class CategoryIndexedClassDTO {
+    @PropStrategy(resultSetIndex = 1)
+    private long id;
+    @PropStrategy(resultSetIndex = 2)
+    private String name;
+    @PropStrategy(resultSetIndex = 3)
+    private Long priority;
+    @PropStrategy(resultSetIndex = 4)
+    private OffsetDateTime createdAt;
+    @PropStrategy(resultSetIndex = 5)
+    private OffsetDateTime updatedAt;
+    // setters...
+}
+```
+
+Campo ignorado com setters personalizados e índices:
+
+```java
+public class CategoryInsertedCustomSetterDTO {
+    @PropStrategy(ignore = true)
+    private Long id;
+    @PropStrategy(resultSetIndex = 1, value = "changeName")
+    private String name;
+    @PropStrategy(resultSetIndex = 2, value = "changePriority")
+    private int priority;
+    @PropStrategy(resultSetIndex = 3, value = "changeCreatedAt")
+    private OffsetDateTime createdAt;
+    @PropStrategy(resultSetIndex = 4, value = "changeUpdatedAt")
+    private OffsetDateTime updatedAt;
+
+    public void changeName(String name) { this.name = name; }
+    public void changePriority(int priority) { this.priority = priority; }
+    public void changeCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
+    public void changeUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
+}
+```
+
+O sample também usa `CategoryInsertedClassSetterIndexDTO`, onde `id` é ignorado e os demais campos usam índices sequenciais `1..3`.
+
+## Regras e limitações
+
+- `@PropStrategy` é usada apenas no mapeamento de leitura `@Query`; não configura parâmetros de escrita `@Command` nem mapeamento de chave gerada.
+- Campos herdados de superclasse não são escaneados; apenas campos declarados diretamente na classe de resultado são processados.
+- No modo nome, um `getter` não é usado para ler o result set; o mapeamento é guiado pelo nome do campo e pelo método setter configurado.
+- O processador não valida existência/assinatura do setter personalizado além da busca de método para `value`; assinatura errada aparece como falha de compilação do código gerado.
+- **`typeCustomize` sobrescreve apenas a seleção do getter.** Ele seleciona o método `ResultSet.get*` gerado tanto no mapeamento setter quanto no mapeamento por construtor; não converte o valor lido. O getter selecionado deve retornar um tipo atribuível ao parâmetro do setter ou do construtor, caso contrário a compilação do código gerado falha. `@FullColumnMap` ignora este atributo; segmentos personalizados de `@ColumnMapRange` usam seu mapeador em vez do getter selecionado.
+- Getters de wrappers como `Integer`/`Long` usam `ResultSet.getInt`/`getLong`, então o tratamento de nulo JDBC segue o getter primitivo; verifique o comportamento de nulo no seu driver.
+
+## Relacionados
+
+- [`@Query`](query.md)
+- [`@ResultBuildStrategy`](result-build-strategy.md)
+- [`@ColumnMapRange`](column-map-range.md)
+- [`@FullColumnMap`](full-column-map.md)
+- [Conversão de tipos](../features/type-conversion.md)

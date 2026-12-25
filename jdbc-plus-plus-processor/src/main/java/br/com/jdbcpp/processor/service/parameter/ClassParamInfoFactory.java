@@ -7,8 +7,6 @@ import br.com.jdbcpp.processor.dto.parameter.SimpleParamInfo;
 import br.com.jdbcpp.processor.exception.InvalidInputParamException;
 import br.com.jdbcpp.processor.util.ArrayUtil;
 import br.com.jdbcpp.processor.util.CollectionUtil;
-import br.com.jdbcpp.processor.util.LambdaUtil;
-import br.com.jdbcpp.processor.util.StringUtil;
 import br.com.jdbcpp.processor.util.TypeUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -18,12 +16,9 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
-import javax.lang.model.util.ElementFilter;
-import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
@@ -31,18 +26,18 @@ import static java.util.Objects.nonNull;
 public class ClassParamInfoFactory {
 
     private final Types types;
-    private final Elements elements;
+    private final InputParamResolver inputParamResolver;
     private final ArrayUtil arrayUtil;
     private final CollectionUtil collectionUtil;
     private final TypeUtil typeUtil;
 
     public ClassParamInfoFactory(final Types types,
-                                 final Elements elements,
+                                 final InputParamResolver inputParamResolver,
                                  final ArrayUtil arrayUtil,
                                  final CollectionUtil collectionUtil,
                                  final TypeUtil typeUtil) {
         this.types = types;
-        this.elements = elements;
+        this.inputParamResolver = inputParamResolver;
         this.arrayUtil = arrayUtil;
         this.collectionUtil = collectionUtil;
         this.typeUtil = typeUtil;
@@ -128,54 +123,42 @@ public class ClassParamInfoFactory {
     private ParamInfo buildSimpleParamInfo(final VariableElement param,
                                            @Nullable
                                            final TypeMirror collectionType,
-                                           final TypeMirror parentType) {
+                                           final TypeMirror parentType) throws InvalidInputParamException {
         final var paramName = param.getSimpleName().toString();
         final var simpleParamInfoBuilder = SimpleParamInfo.builder()
                 .withName(paramName)
                 .withType(param.asType())
                 .withCustomEnum(typeUtil.isEnum(param.asType()))
                 .withContainerType(collectionType);
-        return Optional.ofNullable(param.getAnnotation(InputParam.class))
-                .map(LambdaUtil.unchecked(i -> {
-                    final String convertMethod;
-                    TypeMirror enumMethodType = null;
-                    if (typeUtil.isEnum(param.asType())) {
-                        convertMethod = String.format("%s().%s", i.value(), i.enumMethodValue());
-                        final var enumType = (TypeElement) types.asElement(param.asType());
-                        enumMethodType = ElementFilter.methodsIn(elements.getAllMembers(enumType)).stream()
-                                .filter(m -> m.getSimpleName().contentEquals(i.enumMethodValue()))
-                                .findFirst()
-                                .orElseThrow(() -> {
-                                    final var message = String.format(
-                                            "An enum %s does not contains method %s",
-                                            enumType.getQualifiedName(),
-                                            i.enumMethodValue()
-                                    );
-                                    return new InvalidInputParamException(message);
-                                }).getReturnType();
-                    } else {
-                        convertMethod = i.value().isBlank() ?
-                                findMethod(parentType, paramName, param.asType()) :
-                                i.value();
-                    }
-                    final var queryParamName = i.statementField().isBlank() ?
-                            StringUtil.camelToSnakeCase(paramName) :
-                            i.statementField();
-                    return simpleParamInfoBuilder.withQueryParamName(queryParamName)
-                            .withConvertMethod(convertMethod)
-                            .withIgnore(i.ignore())
-                            .withEnumMethodType(enumMethodType)
-                            .build();
-                })).orElseGet(LambdaUtil.unchecked(() -> simpleParamInfoBuilder
-                        .withQueryParamName(StringUtil.camelToSnakeCase(paramName))
-                        .withConvertMethod(findMethod(parentType, paramName, param.asType()))
-                        .build())
-                );
+
+        final var inputParam = param.getAnnotation(InputParam.class);
+        if (inputParam == null) {
+            return simpleParamInfoBuilder
+                    .withQueryParamName(inputParamResolver.defaultQueryParamName(paramName))
+                    .withConvertMethod(findMethod(parentType, paramName, param.asType()))
+                    .build();
+        }
+
+        final var enumMethod = inputParamResolver.resolveEnumMethod(param, inputParam, null);
+        final var accessor = inputParam.value().isBlank() ?
+                findMethod(parentType, paramName, param.asType()) :
+                inputParam.value();
+        final var convertMethod = enumMethod == null ?
+                accessor :
+                accessor + "()." + enumMethod.name();
+
+        return simpleParamInfoBuilder
+                .withQueryParamName(inputParamResolver.queryParamName(paramName, inputParam))
+                .withConvertMethod(convertMethod)
+                .withIgnore(inputParam.ignore())
+                .withEnumMethodType(enumMethod == null ? null : enumMethod.returnType())
+                .withCustomType(inputParam.typeCustomize().getType())
+                .build();
     }
 
     public String findMethod(final TypeMirror typeMirror,
                              final String propertyName,
-                             final TypeMirror expectedReturnType) throws InvalidInputParamException{
+                             final TypeMirror expectedReturnType) throws InvalidInputParamException {
 
         final var typeElement = (TypeElement) types.asElement(typeMirror);
 
@@ -190,9 +173,9 @@ public class ClassParamInfoFactory {
         ExecutableElement recordMatch = null;
         ExecutableElement javaBeanMatch = null;
         ExecutableElement endsWithMatch = null;
+        final var capitalizedProperty = propertyName.substring(0, 1).toUpperCase() + propertyName.substring(1);
         for (final var method : methods) {
             final var methodName = method.getSimpleName().toString();
-            final var capitalizedProperty = propertyName.substring(0, 1).toUpperCase() + propertyName.substring(1);
             final var javaBeanGet = "get" + capitalizedProperty;
             final var javaBeanIs = "is" + capitalizedProperty;
 
@@ -203,7 +186,7 @@ public class ClassParamInfoFactory {
 
             if (methodName.equals(javaBeanGet) ||
                     methodName.equals(javaBeanIs) ||
-                    methodName.equalsIgnoreCase("get" + propertyName)){
+                    methodName.equalsIgnoreCase("get" + propertyName)) {
                 javaBeanMatch = method;
             }
 
@@ -212,25 +195,22 @@ public class ClassParamInfoFactory {
             }
         }
 
-        final ExecutableElement finalGetter;
-        if (nonNull(recordMatch)){
-            finalGetter = recordMatch;
-        } else if (nonNull(javaBeanMatch)){
-            finalGetter = javaBeanMatch;
-        } else {
-            finalGetter = endsWithMatch;
+        if (nonNull(recordMatch)) {
+            return recordMatch.getSimpleName().toString();
+        }
+        if (nonNull(javaBeanMatch)) {
+            return javaBeanMatch.getSimpleName().toString();
+        }
+        if (nonNull(endsWithMatch)) {
+            return endsWithMatch.getSimpleName().toString();
         }
 
-        return Optional.ofNullable(finalGetter)
-                .map(m -> m.getSimpleName().toString())
-                .orElseThrow(LambdaUtil.unchecked(() -> {
-                    final var message = String.format(
-                            "A class %s has none valid public method to access property %s",
-                            typeElement.getQualifiedName(),
-                            propertyName
-                    );
-                    return new InvalidInputParamException(message);
-                }));
+        final var message = String.format(
+                "A class %s has none valid public method to access property %s",
+                typeElement.getQualifiedName(),
+                propertyName
+        );
+        throw new InvalidInputParamException(message);
     }
 
 }

@@ -1,24 +1,26 @@
 package br.com.jdbcpp.processor.service.validation;
 
+import br.com.jdbcpp.api.method.write.CommandType;
 import br.com.jdbcpp.processor.dto.parameter.ParamInfo;
 import br.com.jdbcpp.processor.dto.parameter.SimpleParamInfo;
 import br.com.jdbcpp.processor.dto.statement.StatementParam;
 import br.com.jdbcpp.processor.exception.InvalidInputParamException;
 import br.com.jdbcpp.processor.exception.InvalidMethodSignatureException;
 import br.com.jdbcpp.processor.exception.MoreParamsThanStatementNeedException;
-import br.com.jdbcpp.processor.util.TypeUtil;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.Mock;
 import util.extension.Fixture;
 import util.extension.FixtureElement;
 import util.extension.MicroProcessorExtension;
 import util.extension.ProcessingEnv;
 
 import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.util.ElementFilter;
 import java.util.Collections;
@@ -38,8 +40,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 )
 class MethodValidatorTest {
 
-    @Mock
-    private TypeUtil typeUtil;
     @ProcessingEnv
     private ProcessingEnvironment processingEnv;
     @FixtureElement
@@ -65,71 +65,61 @@ class MethodValidatorTest {
 
     private static Stream<Arguments> shouldValidateReturnWhenRowsAffectedTrue() {
         return Stream.of(
-                Arguments.of("methodReturningInt", "INSERT", true),
-                Arguments.of("methodReturningInteger", "INSERT", true),
-                Arguments.of("methodReturningLongWrapper", "INSERT", true),
-                Arguments.of("methodReturningLong", "INSERT", true),
+                Arguments.of("methodReturningInt", CommandType.INSERT),
+                Arguments.of("methodReturningInteger", CommandType.INSERT),
+                Arguments.of("methodReturningLongWrapper", CommandType.INSERT),
+                Arguments.of("methodReturningLong", CommandType.INSERT),
 
-                Arguments.of("methodReturningInt", "UPDATE", false),
-                Arguments.of("methodReturningInteger", "UPDATE", false),
-                Arguments.of("methodReturningLongWrapper", "UPDATE", false),
-                Arguments.of("methodReturningLong", "UPDATE", false),
+                Arguments.of("methodReturningInt", CommandType.UPDATE),
+                Arguments.of("methodReturningInteger", CommandType.UPDATE),
+                Arguments.of("methodReturningLongWrapper", CommandType.UPDATE),
+                Arguments.of("methodReturningLong", CommandType.UPDATE),
 
-                Arguments.of("methodReturningInt", "DELETE", false),
-                Arguments.of("methodReturningInteger", "DELETE", false),
-                Arguments.of("methodReturningLongWrapper", "DELETE", false),
-                Arguments.of("methodReturningLong", "DELETE", false)
+                Arguments.of("methodReturningInt", CommandType.DELETE),
+                Arguments.of("methodReturningInteger", CommandType.DELETE),
+                Arguments.of("methodReturningLongWrapper", CommandType.DELETE),
+                Arguments.of("methodReturningLong", CommandType.DELETE)
         );
     }
 
     @ParameterizedTest
     @MethodSource
     void shouldValidateReturnWhenRowsAffectedTrue(final String methodName,
-                                                  final String operation,
-                                                  final boolean isInsert) {
+                                                  final CommandType commandType) {
         final var methodValidator = createMethodValidator();
-        final var method = ElementFilter.methodsIn(fixture.getEnclosedElements())
-                .stream()
-                .filter(m -> m.getSimpleName().toString().equals(methodName))
-                .findFirst()
-                .orElseThrow();
+        final var method = getMethod(methodName);
 
         assertThatNoException().isThrownBy(() ->
                 methodValidator.validateWriteReturn(
                         method,
-                        Collections.emptyMap(),
+                        null,
                         true,
-                        operation,
-                        isInsert
+                        commandType,
+                        false
                 ));
     }
 
     private static Stream<Arguments> shouldThrowExceptionWhenRowsAffectedTrueAndInvalidReturn() {
         return Stream.of(
-                Arguments.of("methodReturningString", "INSERT", true),
-                Arguments.of("methodReturningObject", "UPDATE", false),
-                Arguments.of("methodReturningVoid", "DELETE", false)
+                Arguments.of("methodReturningString", CommandType.INSERT),
+                Arguments.of("methodReturningObject", CommandType.UPDATE),
+                Arguments.of("methodReturningVoid", CommandType.DELETE)
         );
     }
 
     @ParameterizedTest
     @MethodSource
     void shouldThrowExceptionWhenRowsAffectedTrueAndInvalidReturn(final String methodName,
-                                                                  final String operation,
-                                                                  final boolean isInsert) {
+                                                                  final CommandType commandType) {
         final var methodValidator = createMethodValidator();
-        final var method = ElementFilter.methodsIn(fixture.getEnclosedElements())
-                .stream()
-                .filter(m -> m.getSimpleName().toString().equals(methodName))
-                .findFirst()
-                .orElseThrow();
+        final var method = getMethod(methodName);
 
         assertThatThrownBy(() -> methodValidator.validateWriteReturn(
                 method,
-                Collections.emptyMap(),
+                null,
                 true,
-                operation,
-                isInsert
+                commandType,
+                false
                 ))
                 .isInstanceOf(InvalidMethodSignatureException.class)
                 .hasMessageContaining("is defined to return rows affected, but return is not int or long");
@@ -137,76 +127,130 @@ class MethodValidatorTest {
 
     private static Stream<Arguments> shouldValidateReturnWhenRowsAffectedFalse() {
         return Stream.of(
-                Arguments.of("methodReturningVoid", "INSERT", Collections.emptyMap(), true),
-                Arguments.of("methodReturningStringWithClassParam", "INSERT", Map.of("param", List.of()), true),
-                Arguments.of("methodReturningVoid", "UPDATE", Collections.emptyMap(), false),
-                Arguments.of("methodReturningStringWithClassParam", "UPDATE", Map.of("param", List.of()), false),
-                Arguments.of("methodReturningVoid", "DELETE", Collections.emptyMap(), false)
+                Arguments.of("methodReturningVoid", CommandType.INSERT, false),
+                Arguments.of("methodReturningStringWithClassParam", CommandType.INSERT, true),
+                Arguments.of("methodReturningVoid", CommandType.UPDATE, false),
+                Arguments.of("methodReturningStringWithClassParam", CommandType.UPDATE, true),
+                Arguments.of("methodReturningVoid", CommandType.DELETE, false)
         );
     }
 
     @ParameterizedTest
     @MethodSource
     void shouldValidateReturnWhenRowsAffectedFalse(final String methodName,
-                                                   final String operation,
-                                                   final Map<String, List<ParamInfo>> classPropertyMap,
-                                                   final boolean isInsert) {
+                                                   final CommandType commandType,
+                                                   final boolean hasClassParam) {
         final var methodValidator = createMethodValidator();
-        final var method = ElementFilter.methodsIn(fixture.getEnclosedElements())
-                .stream()
-                .filter(m -> m.getSimpleName().toString().equals(methodName))
-                .findFirst()
-                .orElseThrow();
+        final var method = getMethod(methodName);
+        final var receivedClassType = hasClassParam ?
+                method.getParameters().getFirst().asType() :
+                null;
 
         assertThatNoException().isThrownBy(() ->
                 methodValidator.validateWriteReturn(
                         method,
-                        classPropertyMap,
+                        receivedClassType,
                         false,
-                        operation,
-                        isInsert
+                        commandType,
+                        false
                         )
         );
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"methodReturningInt", "methodReturningLong", "methodReturningInteger", "methodReturningLongWrapper"})
-    void shouldDoesNotThrowExceptionWhenRowsAffectedFalseAndInvalidReturn(final String methodName) {
+    void shouldNotThrowExceptionWhenInsertWithoutRowsAffectedReturnsIntOrLong(final String methodName) {
         final var methodValidator = createMethodValidator();
-        final var method = ElementFilter.methodsIn(fixture.getEnclosedElements())
-                .stream()
-                .filter(m -> m.getSimpleName().toString().equals(methodName))
-                .findFirst()
-                .orElseThrow();
+        final var method = getMethod(methodName);
 
         assertThatCode(() -> methodValidator.validateWriteReturn(
                 method,
-                Collections.emptyMap(),
+                null,
                 false,
-                "INSERT",
-                true
+                CommandType.INSERT,
+                false
         )).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"methodReturningInt", "methodReturningLong", "methodReturningInteger", "methodReturningLongWrapper"})
-    void shouldThrowExceptionWhenRowsAffectedFalseAndInvalidReturn(final String methodName) {
+    void shouldThrowExceptionWhenUpdateWithoutRowsAffectedReturnsIntOrLong(final String methodName) {
         final var methodValidator = createMethodValidator();
-        final var method = ElementFilter.methodsIn(fixture.getEnclosedElements())
-                .stream()
-                .filter(m -> m.getSimpleName().toString().equals(methodName))
-                .findFirst()
-                .orElseThrow();
+        final var method = getMethod(methodName);
 
         assertThatThrownBy(() -> methodValidator.validateWriteReturn(
                 method,
-                Collections.emptyMap(),
+                null,
                 false,
-                "UPDATE",
+                CommandType.UPDATE,
                 false
         ))
                 .isInstanceOf(InvalidMethodSignatureException.class)
-                .hasMessageContaining("without rowsAffected result has invalid config");
+                .hasMessageContaining("without rowsAffected must return void or the received class type");
+    }
+
+    @Test
+    void shouldThrowExceptionWhenDeleteWithoutRowsAffectedReturnsClassType() {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningUserWithClassParam");
+        final var receivedClassType = method.getParameters().getFirst().asType();
+
+        assertThatThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                receivedClassType,
+                false,
+                CommandType.DELETE,
+                false
+        ))
+                .isInstanceOf(InvalidMethodSignatureException.class)
+                .hasMessageContaining("(DELETE) without rowsAffected must return void");
+    }
+
+    @ParameterizedTest
+    @EnumSource(CommandType.class)
+    void shouldAllowMappedReturnWhenFullColumnMapIsTrue(final CommandType commandType) {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningString");
+
+        assertThatNoException().isThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                null,
+                false,
+                commandType,
+                true
+        ));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFullColumnMapReturnsVoid() {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningVoid");
+
+        assertThatThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                null,
+                false,
+                CommandType.INSERT,
+                true
+        ))
+                .isInstanceOf(InvalidMethodSignatureException.class)
+                .hasMessageContaining("@FullColumnMap must not return void");
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFullColumnMapUsesReturnRowsAffected() {
+        final var methodValidator = createMethodValidator();
+        final var method = getMethod("methodReturningString");
+
+        assertThatThrownBy(() -> methodValidator.validateWriteReturn(
+                method,
+                null,
+                true,
+                CommandType.INSERT,
+                true
+        ))
+                .isInstanceOf(InvalidMethodSignatureException.class)
+                .hasMessageContaining("@FullColumnMap must not use returnRowsAffected = true");
     }
 
     @ParameterizedTest
@@ -416,7 +460,7 @@ class MethodValidatorTest {
 
         assertThatThrownBy(() -> methodValidator.validateParams(method, params, classPropertyMapCallback.apply(processingEnv), statementParams))
                 .isInstanceOf(MoreParamsThanStatementNeedException.class)
-                .hasMessageContaining("received a follow ignored params");
+                .hasMessageContaining("has parameters not mapped to statement params");
     }
 
     private static Stream<Arguments> shouldThrowExceptionWhenExtraStatementParams(){
@@ -488,7 +532,15 @@ class MethodValidatorTest {
 
         assertThatThrownBy(() -> methodValidator.validateParams(method, params, classPropertyMapCallback.apply(processingEnv), statementParams))
                 .isInstanceOf(InvalidInputParamException.class)
-                .hasMessageContaining("has a follow params not found in method params");
+                .hasMessageContaining("were not found in method parameters");
+    }
+
+    private ExecutableElement getMethod(final String methodName) {
+        return ElementFilter.methodsIn(fixture.getEnclosedElements())
+                .stream()
+                .filter(m -> m.getSimpleName().toString().equals(methodName))
+                .findFirst()
+                .orElseThrow();
     }
 
 }

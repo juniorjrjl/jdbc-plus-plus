@@ -48,7 +48,11 @@ class ClassParamInfoFactoryTest {
     private ClassParamInfoFactory createFactory() {
         return new ClassParamInfoFactory(
                 processingEnv.getTypeUtils(),
-                processingEnv.getElementUtils(),
+                new InputParamResolver(
+                        processingEnv.getTypeUtils(),
+                        processingEnv.getElementUtils(),
+                        typeUtil
+                ),
                 arrayUtil,
                 collectionUtil,
                 typeUtil
@@ -184,6 +188,25 @@ class ClassParamInfoFactoryTest {
     }
 
     @Test
+    void shouldUseDefaultAccessorForEnumProperty() throws Exception {
+        final var factory = createFactory();
+        final var method = getMethod("classWithValidEnumMethod");
+        final var param = method.getParameters().getFirst();
+        final var statusType = processingEnv.getElementUtils()
+                .getTypeElement("com.example.ClassParamInfoFactoryTest.Status").asType();
+
+        lenient().when(typeUtil.isEnum(statusType)).thenReturn(true);
+
+        final var result = factory.create(param);
+
+        assertThat(result).hasSize(1);
+        final var classParam = (ClassParamInfo) result.getFirst();
+        final var statusProperty = (SimpleParamInfo) classParam.getNestedProperties().getFirst();
+        assertThat(statusProperty.getConvertMethod()).isEqualTo("getStatus().getValue");
+        assertThat(statusProperty.isCustomEnum()).isTrue();
+    }
+
+    @Test
     void shouldThrowExceptionWhenEnumMethodNotFound() {
         final var factory = createFactory();
         final var method = getMethod("classWithInvalidEnumMethod");
@@ -244,6 +267,27 @@ class ClassParamInfoFactoryTest {
 
         final var field = (SimpleParamInfo) classParam.getNestedProperties().getFirst();
         assertThat(field.getName()).isEqualTo("privateField");
+    }
+
+    @Test
+    void shouldReadCustomTypeForAnnotatedProperty() throws Exception {
+        final var factory = createFactory();
+        final var method = getMethod("classWithCustomType");
+        final var param = method.getParameters().getFirst();
+
+        final var result = factory.create(param);
+
+        assertThat(result).hasSize(1);
+        final var classParam = (ClassParamInfo) result.getFirst();
+        assertThat(classParam.getNestedProperties()).hasSize(2);
+
+        final var priorityProperty = (SimpleParamInfo) classParam.getNestedProperties().getFirst();
+        assertThat(priorityProperty.getName()).isEqualTo("priority");
+        assertThat(priorityProperty.getCustomType()).isEqualTo("long");
+
+        final var nameProperty = (SimpleParamInfo) classParam.getNestedProperties().get(1);
+        assertThat(nameProperty.getName()).isEqualTo("name");
+        assertThat(nameProperty.getCustomType()).isNull();
     }
 
     @Test

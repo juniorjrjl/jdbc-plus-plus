@@ -1,5 +1,6 @@
 package com.example;
 
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
 import br.com.jdbcpp.api.input.InputParam;
 import java.util.List;
 import java.util.Set;
@@ -18,9 +19,13 @@ public interface ClassParamInfoFactoryTest {
     
     void classWithInvalidEnumMethod(PersonWithInvalidEnum person);
     
+    void classWithValidEnumMethod(PersonWithValidEnum person);
+
     void classWithComplexCollection(List<Address> addresses);
     
     void classWithMixedFields(ClassWithMixedFields obj);
+
+    void classWithCustomType(PersonWithCustomType person);
 
     
     static class Person {
@@ -114,6 +119,20 @@ public interface ClassParamInfoFactoryTest {
         }
     }
     
+    static class PersonWithCustomType {
+        @InputParam(typeCustomize = JDBCITypeConverterEnum.LONG)
+        private Long priority;
+        private String name;
+
+        public Long getPriority() {
+            return priority;
+        }
+
+        public String getName() {
+            return name;
+        }
+    }
+
     static class ClassWithMixedFields {
         private String privateField;
         public String publicField;

@@ -12,7 +12,9 @@ import br.com.jdbcpp.dto.category.CategoryTypeEnum;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTO;
 import br.com.jdbcpp.dto.category.insert.CategoryClassDTOWithIgnoreProp;
 import br.com.jdbcpp.dto.category.insert.CategoryDTO;
+import br.com.jdbcpp.dto.category.insert.CategoryInputTypeCustomizeDTO;
 import br.com.jdbcpp.dto.user.insert.UserInsertPKUUIDDTO;
+import br.com.jdbcpp.exception.CustomSQLException;
 import br.com.jdbcpp.util.DatabaseCapability;
 import br.com.jdbcpp.util.faker.CustomFaker;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,7 @@ import java.util.UUID;
 
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatNoException;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -136,8 +139,22 @@ abstract class InsertInterfaceTest {
     }
 
     @Test
+    void insertSimpleParamsReturnRecordWithFullColumnMap() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var createdAt = OffsetDateTime.ofInstant(customFaker.timeAndDate().past(), UTC);
+        final var updatedAt = OffsetDateTime.ofInstant(customFaker.timeAndDate().past(), UTC);
+
+        final var actual = insertCategoryDAO.insertFixDataReturnIdWithFullColumnMap(name, createdAt, updatedAt);
+        final var inserted = selectCategoryDAO.findById(actual);
+
+        assertThat(inserted.name()).isEqualTo(name);
+        assertThat(inserted.createdAt()).isNotNull();
+        assertThat(inserted.updatedAt()).isNotNull();
+    }
+
+    @Test
     void insertEnumIntAndStringValues() throws SQLException {
-        final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
+        final var categoryEnum = customFaker.selection().oneOf(CategoryTypeEnum.class);
 
         insertCategoryDAO.insertInsertEnumToStringAndInt(categoryEnum, categoryEnum);
         final var categories = selectCategoryDAO.selectAllWithPriority();
@@ -151,7 +168,7 @@ abstract class InsertInterfaceTest {
 
     @Test
     void insertEnumCustomMethod() throws SQLException{
-        final var categoryEnum = customFaker.options().option(CategoryTypeEnum.class);
+        final var categoryEnum = customFaker.selection().oneOf(CategoryTypeEnum.class);
 
         insertCategoryDAO.insertInsertEnumCustomMethod(categoryEnum);
         final var categories = selectCategoryDAO.selectAll();
@@ -162,6 +179,38 @@ abstract class InsertInterfaceTest {
         assertThat(category.updatedAt()).isNotNull();
     }
 
+
+    @Test
+    void insertWithCustomTypeForInputMapping() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = (long) customFaker.number().numberBetween(1, 100);
+
+        insertCategoryDAO.insertWithCustomType(new CategoryInputTypeCustomizeDTO(name, priority));
+
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+        assertThat(category.getCreatedAt()).isNotNull();
+        assertThat(category.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void insertSimpleParamWithCustomTypeForInputMapping() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = (long) customFaker.number().numberBetween(1, 100);
+
+        insertCategoryDAO.insertSimpleWithCustomType(name, priority);
+
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+        assertThat(category.getCreatedAt()).isNotNull();
+        assertThat(category.getUpdatedAt()).isNotNull();
+    }
 
     @Test
     void insertClassParamsReturnRecord() throws SQLException {
@@ -319,6 +368,61 @@ abstract class InsertInterfaceTest {
         assertThat(inserted.getBirthDate()).isEqualTo(birthDate);
         assertThat(inserted.getCreatedAt()).isNotNull();
         assertThat(inserted.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void insertWithStatementFactory() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        insertCategoryDAO.insertWithFactory(name, priority);
+
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+        assertThat(category.getCreatedAt()).isNotNull();
+        assertThat(category.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void insertWithStatementFactoryRowsAffected() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        final var rowsAffected = insertCategoryDAO.insertWithFactoryRowsAffected(name, priority);
+
+        assertThat(rowsAffected).isOne();
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        final var category = categories.iterator().next();
+        assertThat(category.getName()).isEqualTo(name);
+        assertThat(category.getPriority()).isEqualTo(priority);
+    }
+
+    @Test
+    void insertWithStatementFactoryReturningGeneratedKey() throws SQLException {
+        final var name = customFaker.lorem().word();
+        final var priority = customFaker.number().numberBetween(1, 100);
+
+        final var id = insertCategoryDAO.insertWithFactoryReturningId(name, priority);
+
+        assertThat(id).isPositive();
+        final var inserted = selectCategoryDAO.findById(id);
+        assertThat(inserted.name()).isEqualTo(name);
+        assertThat(inserted.createdAt()).isNotNull();
+        assertThat(inserted.updatedAt()).isNotNull();
+        final var categories = selectCategoryDAO.selectAllWithPriority();
+        assertThat(categories).hasSize(1);
+        assertThat(categories.iterator().next().getPriority()).isEqualTo(priority);
+    }
+
+    @Test
+    void insertWithStatementFactoryPacksSqlException() {
+        assertThatThrownBy(() -> insertCategoryDAO.insertWithFactoryPackedException("name"))
+                .isInstanceOf(CustomSQLException.class)
+                .hasCauseInstanceOf(SQLException.class);
     }
 
 }

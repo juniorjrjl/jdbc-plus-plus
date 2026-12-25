@@ -1,4 +1,37 @@
 package com.example;
 
 public class DeleteMethodGeneratorTest {
+
+    public void deleteUser() {
+    }
+
+    public int deleteUserRowsAffected(final long id) {
+        return 0;
+    }
+
+    public Long deleteUserRowsAffectedBoxed(final long id) {
+        return 0L;
+    }
+
+    public long deleteUserGeneratedKey(final long id) {
+        return 0L;
+    }
+
+    public Object deleteUserReturningKey(final long id) {
+        return null;
+    }
+
+    public Object deleteUserWithResultSetMap(final long id) {
+        return null;
+    }
+
+    public void deleteUserWithCustomException(final long id) {
+    }
+
+    public static class CustomException extends RuntimeException {
+        public CustomException(final Throwable cause) {
+            super(cause);
+        }
+    }
+
 }

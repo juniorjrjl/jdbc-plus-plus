@@ -1,4 +1,34 @@
 package com.example;
 
 public class InsertMethodGeneratorTest {
+
+    public void insertUser(final String name) {
+    }
+
+    public long insertUserReturningKey(final String name) {
+        return 0L;
+    }
+
+    public int insertUserRowsAffected(final String name) {
+        return 0;
+    }
+
+    public Object insertUserWithCustomReturnType(final String name) {
+        return null;
+    }
+
+    public Object insertUserWithResultSetMap(final String name) {
+        return null;
+    }
+
+    public Object insertUserFullMap(final String name) {
+        return null;
+    }
+
+    public static class CustomException extends RuntimeException {
+        public CustomException(final Throwable cause) {
+            super(cause);
+        }
+    }
+
 }

@@ -32,6 +32,12 @@ public interface WriteMethodInfoFactoryTest {
     @Command(value = "DELETE FROM users WHERE id = :id:", commandType = CommandType.DELETE, packException = CustomException.class)
     void deleteUserWithCustomException(Long id);
 
+    @Command(statementFactory = "buildInsert", commandType = CommandType.INSERT)
+    void insertUserWithStatementFactory(String name);
+
+    @Command(value = "UPDATE users SET name = :name: WHERE id = :id:", commandType = CommandType.UPDATE, statementFactory = "   ")
+    void updateUserWithBlankStatementFactory(String name, Long id);
+
     class CustomException extends RuntimeException {
         public CustomException(Throwable cause) {
             super(cause);

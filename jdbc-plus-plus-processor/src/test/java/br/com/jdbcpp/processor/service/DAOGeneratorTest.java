@@ -41,7 +41,7 @@ class DAOGeneratorTest {
 
     @ParameterizedTest
     @ArgumentsSource(DAOGeneratorArgumentProvider.class)
-    void shouldGenerateDAOImplementationWithoutMethods(final Function<Elements, DAOImplInfo> daoCallbackBuilder,
+    void shouldGenerateDAOImplementation(final Function<Elements, DAOImplInfo> daoCallbackBuilder,
                                                        final String expectedCode) {
         final var generator = new DAOGenerator(List.of(methodGenerator));
 

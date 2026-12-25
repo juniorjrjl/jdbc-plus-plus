@@ -22,13 +22,17 @@ public @interface ResultBuildStrategy {
     ResultBuildStrategyType value();
 
     /**
-     * The collection implementation to use when the method return type is a collection interface.
+     * The concrete collection implementation to instantiate when the method return type is a
+     * collection type.
      * <p>
-     * Required when the method returns a collection interface (e.g., {@code List}, {@code Set})
-     * to specify the concrete implementation class.
+     * Optional. When omitted (or left at the default {@code Collection.class}), the generator uses
+     * the declared type when it is a concrete collection, or defaults to {@code ArrayList} for
+     * {@code List}/{@code Collection} and {@code HashSet} for {@code Set}. Supplying a concrete
+     * collection class such as {@code LinkedList.class} or {@code LinkedHashSet.class} makes the
+     * generated code instantiate that implementation.
      * </p>
      *
-     * @return the collection implementation class
+     * @return the concrete collection implementation class
      */
     Class<? extends Collection> collectionImplementationResult() default  Collection.class;
 

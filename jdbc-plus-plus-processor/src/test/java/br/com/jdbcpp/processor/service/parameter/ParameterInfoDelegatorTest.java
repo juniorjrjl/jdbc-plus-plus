@@ -163,6 +163,40 @@ class ParameterInfoDelegatorTest {
     }
 
     @Test
+    void shouldThrowExceptionWhenSimpleParamComesBeforeClassParam() {
+        final var delegator = createDelegator();
+        final var method = getMethod("simpleParamBeforeClassParam");
+        final var personType = processingEnv.getElementUtils()
+                .getTypeElement("com.example.ParameterInfoDelegatorTest.Person").asType();
+
+        lenient().when(arrayUtil.isArray(any())).thenReturn(false);
+        lenient().when(collectionUtil.isCollectionType(any())).thenReturn(false);
+        lenient().when(typeUtil.isNotSimpleType(any())).thenReturn(false);
+        lenient().when(typeUtil.isNotSimpleType(personType)).thenReturn(true);
+
+        assertThatThrownBy(() -> delegator.create(method))
+                .isInstanceOf(InvalidInputParamException.class)
+                .hasMessageContaining("must receive 1 class param or many simple type params");
+    }
+
+    @Test
+    void shouldThrowExceptionForMixedClassAndSimpleParams() {
+        final var delegator = createDelegator();
+        final var method = getMethod("mixedClassAndSimpleParam");
+        final var personType = processingEnv.getElementUtils()
+                .getTypeElement("com.example.ParameterInfoDelegatorTest.Person").asType();
+
+        lenient().when(arrayUtil.isArray(any())).thenReturn(false);
+        lenient().when(collectionUtil.isCollectionType(any())).thenReturn(false);
+        lenient().when(typeUtil.isNotSimpleType(any())).thenReturn(false);
+        lenient().when(typeUtil.isNotSimpleType(personType)).thenReturn(true);
+
+        assertThatThrownBy(() -> delegator.create(method))
+                .isInstanceOf(InvalidInputParamException.class)
+                .hasMessageContaining("must receive 1 class param or many simple type params");
+    }
+
+    @Test
     void shouldThrowExceptionForMultipleClassParams() {
         final var delegator = createDelegator();
         final var method = getMethod("multipleClassParams");

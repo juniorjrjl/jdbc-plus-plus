@@ -27,7 +27,8 @@ public non-sealed class InsertMethod extends MethodInfo {
                          final TypeMirror returnType,
                          final List<ParamInfo> params,
                          final Map<String, List<ParamInfo>> classPropertyMap,
-                         final StatementInfo statement,
+                         @Nullable final StatementInfo statement,
+                         @Nullable final String statementFactory,
                          final TypeMirror packException,
                          final List<? extends AnnotationMirror> annotations,
                          @Nullable
@@ -36,7 +37,7 @@ public non-sealed class InsertMethod extends MethodInfo {
                          final List<String> dataNameOrIndex,
                          @Nullable
                          final String customReturnType) {
-        super(name, returnType, params, classPropertyMap, statement, packException, annotations, operationCustomize);
+        super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.customReturnType = customReturnType;
         this.returnRowsAffected = returnRowsAffected;
         this.dataNameOrIndex = dataNameOrIndex;
@@ -69,6 +70,7 @@ public non-sealed class InsertMethod extends MethodInfo {
             this.params.addAll(baseBuilder.params);
             this.classPropertyMap.putAll(baseBuilder.classPropertyMap);
             this.statement = baseBuilder.statement;
+            this.statementFactory = baseBuilder.statementFactory;
             this.packException = baseBuilder.packException;
             this.annotations = baseBuilder.annotations;
             this.operationCustomize = baseBuilder.operationCustomize;
@@ -95,7 +97,8 @@ public non-sealed class InsertMethod extends MethodInfo {
                     requireNonNull(returnType, "returnType is required"),
                     params,
                     classPropertyMap,
-                    requireNonNull(statement, "statement is required"),
+                    statement,
+                    statementFactory,
                     requireNonNull(packException, "packException is required"),
                     isNull(annotations) ? Collections.emptyList() : annotations,
                     operationCustomize,

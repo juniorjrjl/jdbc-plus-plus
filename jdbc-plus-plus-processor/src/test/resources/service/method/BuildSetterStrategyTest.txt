@@ -1,5 +1,6 @@
 package com.example;
 
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
 import br.com.jdbcpp.api.output.PropStrategy;
 import java.util.List;
 
@@ -34,6 +35,15 @@ public class BuildSetterStrategyTest {
 
         public void setName(String name) {
             this.name = name;
+        }
+    }
+
+    static class UserWithCustomType {
+        @PropStrategy(typeCustomize = JDBCITypeConverterEnum.LONG)
+        private String id;
+
+        public void setId(String id) {
+            this.id = id;
         }
     }
 

@@ -25,7 +25,8 @@ public non-sealed class DeleteMethod extends MethodInfo {
                         final TypeMirror returnType,
                         final List<ParamInfo> params,
                         final Map<String, List<ParamInfo>> classPropertyMap,
-                        final StatementInfo statement,
+                        @Nullable final StatementInfo statement,
+                        @Nullable final String statementFactory,
                         final TypeMirror packException,
                         final List<? extends AnnotationMirror> annotations,
                         @Nullable
@@ -33,7 +34,7 @@ public non-sealed class DeleteMethod extends MethodInfo {
                         @Nullable
                         final OperationCustomize operationCustomize,
                         final boolean returnRowsAffected) {
-        super(name, returnType, params, classPropertyMap, statement, packException, annotations, operationCustomize);
+        super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.customReturnType = customReturnType;
         this.returnRowsAffected = returnRowsAffected;
     }
@@ -60,6 +61,7 @@ public non-sealed class DeleteMethod extends MethodInfo {
             this.params.addAll(baseBuilder.params);
             this.classPropertyMap.putAll(baseBuilder.classPropertyMap);
             this.statement = baseBuilder.statement;
+            this.statementFactory = baseBuilder.statementFactory;
             this.packException = baseBuilder.packException;
             this.annotations = baseBuilder.annotations;
             this.operationCustomize = baseBuilder.operationCustomize;
@@ -81,7 +83,8 @@ public non-sealed class DeleteMethod extends MethodInfo {
                     requireNonNull(returnType, "returnType is required"),
                     params,
                     classPropertyMap,
-                    requireNonNull(statement, "statement is required"),
+                    statement,
+                    statementFactory,
                     requireNonNull(packException, "packException is required"),
                     isNull(annotations) ? Collections.emptyList() : annotations,
                     customReturnType,

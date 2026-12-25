@@ -42,8 +42,11 @@ class SimpleParamInfoFactoryTest {
 
     private SimpleParamInfoFactory createFactory() {
         return new SimpleParamInfoFactory(
-                processingEnv.getTypeUtils(),
-                processingEnv.getElementUtils(),
+                new InputParamResolver(
+                        processingEnv.getTypeUtils(),
+                        processingEnv.getElementUtils(),
+                        typeUtil
+                ),
                 arrayUtil,
                 collectionUtil,
                 typeUtil
@@ -63,6 +66,7 @@ class SimpleParamInfoFactoryTest {
         assertThat(param.getQueryParamName()).isEqualTo("name");
         assertThat(param.getConvertMethod()).isEqualTo("name");
         assertThat(param.isIgnore()).isFalse();
+        assertThat(param.getCustomType()).isNull();
     }
 
     @Test
@@ -161,14 +165,34 @@ class SimpleParamInfoFactoryTest {
     }
 
     @Test
-    void shouldUseCamelToSnakeCaseForQueryParamName() throws Exception {
+    void shouldCreateSimpleParamWithCustomType() throws Exception {
         final var factory = createFactory();
-        final var method = getMethod("simpleParam");
-        
+        final var method = getMethod("customTypeParam");
+
         final var result = factory.create(method);
-        
+
+        assertThat(result).hasSize(1);
         final var param = (SimpleParamInfo) result.getFirst();
-        assertThat(param.getQueryParamName()).isEqualTo("name");
+        assertThat(param.getName()).isEqualTo("priority");
+        assertThat(param.getCustomType()).isEqualTo("long");
+    }
+
+    @Test
+    void shouldCreateEnumParamWithCustomType() throws Exception {
+        final var factory = createFactory();
+        final var method = getMethod("enumParamWithCustomType");
+        final var statusType = processingEnv.getElementUtils()
+                .getTypeElement("com.example.SimpleParamInfoFactoryTest.Status").asType();
+
+        lenient().when(typeUtil.isEnum(statusType)).thenReturn(true);
+
+        final var result = factory.create(method);
+
+        assertThat(result).hasSize(1);
+        final var param = (SimpleParamInfo) result.getFirst();
+        assertThat(param.isCustomEnum()).isTrue();
+        assertThat(param.getEnumMethodType()).isNotNull();
+        assertThat(param.getCustomType()).isEqualTo("long");
     }
 
     private ExecutableElement getMethod(final String methodName) {

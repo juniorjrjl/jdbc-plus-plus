@@ -18,6 +18,8 @@ public non-sealed class SimpleParamInfo extends ParamInfo {
     private final boolean ignore;
     @Nullable
     private final TypeMirror enumMethodType;
+    @Nullable
+    private final String customType;
 
     private SimpleParamInfo(final String name,
                             final TypeMirror type,
@@ -29,12 +31,15 @@ public non-sealed class SimpleParamInfo extends ParamInfo {
                             final List<? extends AnnotationMirror> annotations,
                             final boolean ignore,
                             @Nullable
-                            final TypeMirror enumMethodType) {
+                            final TypeMirror enumMethodType,
+                            @Nullable
+                            final String customType) {
         super(name, type, containerType, convertMethod, annotations);
         this.customEnum = customEnum;
         this.queryParamName = queryParamName;
         this.enumMethodType = enumMethodType;
         this.ignore = ignore;
+        this.customType = customType;
     }
 
     public static SimpleParamInfoBuilder builder() {
@@ -55,6 +60,10 @@ public non-sealed class SimpleParamInfo extends ParamInfo {
 
     public @Nullable TypeMirror getEnumMethodType() {
         return enumMethodType;
+    }
+
+    public @Nullable String getCustomType() {
+        return customType;
     }
 
     @Override
@@ -80,6 +89,8 @@ public non-sealed class SimpleParamInfo extends ParamInfo {
         private boolean ignore = false;
         @Nullable
         private TypeMirror enumMethodType = null;
+        @Nullable
+        private String customType = null;
 
         public SimpleParamInfoBuilder withName(final String name) {
             this.name = name;
@@ -126,6 +137,11 @@ public non-sealed class SimpleParamInfo extends ParamInfo {
             return this;
         }
 
+        public SimpleParamInfoBuilder withCustomType(@Nullable final String customType) {
+            this.customType = customType;
+            return this;
+        }
+
         public SimpleParamInfo build() {
             return new SimpleParamInfo(
                     requireNonNull(name, "name is required"),
@@ -136,7 +152,8 @@ public non-sealed class SimpleParamInfo extends ParamInfo {
                     requireNonNull(convertMethod, "convertMethod is required"),
                     isNull(annotations) ? Collections.emptyList() : annotations,
                     ignore,
-                    enumMethodType
+                    enumMethodType,
+                    customType
             );
         }
     }

@@ -1,4 +1,30 @@
 package com.example;
 
 public class UpdateMethodGeneratorTest {
+
+    public void updateUser(final String name, final long id) {
+    }
+
+    public int updateAllRowsAffected() {
+        return 0;
+    }
+
+    public Long updateUserRowsAffected(final String name, final long id) {
+        return 0L;
+    }
+
+    public long updateUserReturningKey(final String name, final long id) {
+        return 0L;
+    }
+
+    public Object updateUserWithCustomReturnType(final String name, final long id) {
+        return null;
+    }
+
+    public static class CustomException extends RuntimeException {
+        public CustomException(final Throwable cause) {
+            super(cause);
+        }
+    }
+
 }

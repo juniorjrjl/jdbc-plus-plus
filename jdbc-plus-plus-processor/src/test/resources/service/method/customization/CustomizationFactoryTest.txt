@@ -1,0 +1,43 @@
+package com.example;
+
+import br.com.jdbcpp.api.method.customize.ColumnMapRange;
+import br.com.jdbcpp.api.method.customize.FullColumnMap;
+import br.com.jdbcpp.api.method.customize.InputMap;
+import br.com.jdbcpp.api.method.customize.InputMapRange;
+import br.com.jdbcpp.api.method.customize.ResultSetMap;
+
+public class CustomizationFactoryTest {
+
+    void noCustomization() {
+    }
+
+    @InputMap("mapInput")
+    void inputMapOnly() {
+    }
+
+    @ResultSetMap("mapResult")
+    void resultSetMapOnly() {
+    }
+
+    @FullColumnMap("mapFullColumn")
+    void fullColumnMapOnly() {
+    }
+
+    @InputMapRange(value = "rangeThree", start = 3, end = 4)
+    @InputMapRange(value = "rangeOne", start = 1, end = 2)
+    void sortedInputMapRanges() {
+    }
+
+    @ColumnMapRange(value = "columnTwo", start = 2, end = 3)
+    @ColumnMapRange(value = "columnOne", start = 1, end = 1)
+    void sortedColumnMapRanges() {
+    }
+
+    @InputMap("mapAll")
+    @ResultSetMap("resultAll")
+    @InputMapRange(value = "rangeAll", start = 2, end = 2)
+    @ColumnMapRange(value = "columnAll", start = 1, end = 1)
+    void allCustomizations() {
+    }
+
+}

@@ -25,6 +25,17 @@ public final class SelectResultSetDelegator {
                       final String objectResultName,
                       final String resultSetVar,
                       final MethodSpec.Builder builder){
+        final var operationCustomize = resultSetInfo.getOperationCustomize();
+        if (!isNull(operationCustomize) && !isNull(operationCustomize.fullColumnMap())) {
+            builder.addStatement(
+                    "final var $L = $L($L)",
+                    objectResultName,
+                    operationCustomize.fullColumnMap(),
+                    resultSetVar
+            );
+            return;
+        }
+
         switch (resultSetInfo.getStrategyType()){
             case CONSTRUCTOR -> constructor.build(
                     resultSetInfo.getConstructorStrategies(),
@@ -47,7 +58,6 @@ public final class SelectResultSetDelegator {
                     simpleResult.build(
                             resultSetInfo.getSimpleResultStrategies(),
                             objectResultName,
-                            resultSetInfo.getReturnType(),
                             resultSetVar,
                             builder
                     );

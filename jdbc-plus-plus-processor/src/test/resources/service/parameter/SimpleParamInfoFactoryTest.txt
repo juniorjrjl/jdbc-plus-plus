@@ -1,5 +1,6 @@
 package com.example;
 
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
 import br.com.jdbcpp.api.input.InputParam;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +20,10 @@ public interface SimpleParamInfoFactoryTest {
     void multipleParams(String name, int age, List<String> tags);
     
     void ignoredParam(@InputParam(ignore = true) String name);
+
+    void customTypeParam(@InputParam(typeCustomize = JDBCITypeConverterEnum.LONG) Long priority);
+
+    void enumParamWithCustomType(@InputParam(enumMethodValue = "ordinal", typeCustomize = JDBCITypeConverterEnum.LONG) Status status);
     
     enum Status {
         ACTIVE, INACTIVE;

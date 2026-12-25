@@ -2,33 +2,22 @@ package br.com.jdbcpp.processor.service.dao.read.select;
 
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
-import br.com.jdbcpp.processor.service.dao.MethodGenerator;
+import br.com.jdbcpp.processor.service.dao.read.ReadMethodGenerator;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSetDelegator;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
-import com.palantir.javapoet.AnnotationSpec;
 import com.palantir.javapoet.MethodSpec;
-import com.palantir.javapoet.ParameterSpec;
-import com.palantir.javapoet.TypeName;
 
 import javax.lang.model.type.TypeMirror;
 
-import java.util.Collections;
-
-import static javax.lang.model.element.Modifier.FINAL;
-import static javax.lang.model.element.Modifier.PUBLIC;
-
-public class SelectSingleMethodGenerator implements MethodGenerator<SelectNullableMethodInfo> {
+public class SelectSingleMethodGenerator extends ReadMethodGenerator<SelectNullableMethodInfo> {
 
     protected final SelectResultSetDelegator selectResultSetDelegator;
-    private final StatementBuilder statementBuilder;
-    private final TypeName sqlException;
 
     public SelectSingleMethodGenerator(final SelectResultSetDelegator selectResultSetDelegator,
                                        final StatementBuilder statementBuilder,
                                        final TypeMirror sqlException) {
+        super(statementBuilder, sqlException);
         this.selectResultSetDelegator = selectResultSetDelegator;
-        this.statementBuilder = statementBuilder;
-        this.sqlException = TypeName.get(sqlException);
     }
 
     @Override
@@ -37,76 +26,36 @@ public class SelectSingleMethodGenerator implements MethodGenerator<SelectNullab
     }
 
     @Override
-    public MethodSpec.Builder build(final SelectNullableMethodInfo methodInfo,
-                                    final String connectionCall) {
-        final var methodBuilder = MethodSpec.methodBuilder(methodInfo.getName())
-                .addModifiers(PUBLIC)
-                .returns(TypeName.get(methodInfo.getReturnType()));
-
-        final var receivedException = TypeName.get(methodInfo.getPackException());
-        if (receivedException.equals(sqlException)){
-            methodBuilder.addException(sqlException);
-        }
-
-        methodInfo.getAnnotations().stream()
-                .map(AnnotationSpec::get)
-                .forEach(methodBuilder::addAnnotation);
-
-        methodInfo.getParams().forEach(p -> {
-            final var paramBuilder = ParameterSpec.builder(
-                    TypeName.get(p.getType()),
-                    p.getName(),
-                    FINAL
-            );
-
-            p.getAnnotations().stream()
-                    .map(AnnotationSpec::get)
-                    .forEach(paramBuilder::addAnnotation);
-
-            methodBuilder.addParameter(paramBuilder.build());
-        });
-
-        final var statementVar = "stmt";
-        final var resultSetVar = "rs";
-        statementBuilder.build(
-                methodBuilder,
-                methodInfo,
-                "conn",
-                connectionCall,
-                statementVar,
-                resultSetVar,
-                Collections.emptyList()
-        );
-        if (!methodInfo.unParameterizedStatement()) {
-            methodBuilder.beginControlFlow("try (final var $N = $N.executeQuery())", resultSetVar, statementVar);
-        }
-        methodBuilder.beginControlFlow("if ($N.next())", resultSetVar);
+    protected void buildResult(final SelectNullableMethodInfo methodInfo,
+                               final MethodSpec.Builder methodBuilder) {
+        methodBuilder.beginControlFlow("if ($N.next())", RESULT_SET_VAR);
 
         selectResultSetDelegator.build(
                 methodInfo,
-                "model",
-                resultSetVar,
+                MODEL_VAR,
+                RESULT_SET_VAR,
                 methodBuilder
         );
 
         methodBuilder.addStatement("return model")
-                .nextControlFlow("else")
-                .addStatement("return null")
-                .endControlFlow();
-
-        if (!methodInfo.unParameterizedStatement()) {
-            methodBuilder.endControlFlow();
-        }
-
-        methodBuilder.nextControlFlow("catch (final $T e)", sqlException);
-
-        if (receivedException.equals(sqlException)){
-            methodBuilder.addStatement("throw e");
+                .nextControlFlow("else");
+        if (methodInfo.getReturnType().getKind().isPrimitive()) {
+            methodBuilder.addStatement("return $L", primitiveDefault(methodInfo));
         } else {
-            methodBuilder.addStatement("throw new $T(e)", receivedException);
+            methodBuilder.addStatement("return null");
         }
+        methodBuilder.endControlFlow();
+    }
 
-        return methodBuilder.endControlFlow();
+    private static String primitiveDefault(final SelectNullableMethodInfo methodInfo) {
+        return switch (methodInfo.getReturnType().getKind()) {
+            case BOOLEAN -> "false";
+            case CHAR -> "'\\0'";
+            case LONG -> "0L";
+            case FLOAT -> "0.0f";
+            case DOUBLE -> "0.0d";
+            default -> "0";
+        };
     }
 
 }

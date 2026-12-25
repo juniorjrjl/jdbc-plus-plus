@@ -18,9 +18,14 @@ class StatementInfoFactoryTest {
             String inputSql,
             List<String> expectedSqlBlocks,
             List<StatementParam> expectedParams
-    ) {}
+    ) {
+        @Override
+        public String toString() {
+            return description;
+        }
+    }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0}")
     @MethodSource
     void shouldCreateStatementInfo(final TestCase testCase) {
         final var result = StatementInfoFactory.create(testCase.inputSql());

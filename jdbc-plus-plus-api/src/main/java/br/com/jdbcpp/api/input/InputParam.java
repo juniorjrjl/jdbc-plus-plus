@@ -58,7 +58,22 @@ public @interface InputParam {
     String enumMethodValue() default "toString";
 
     /**
-     * Used to customize InputParam type in statement.
+     * Overrides the JDBC {@link java.sql.PreparedStatement} setter used to bind this parameter or
+     * class property.
+     * <p>
+     * The selected {@link JDBCITypeConverterEnum} constant's
+     * {@link JDBCITypeConverterEnum#getType() type string} selects the generated setter (for
+     * example {@code LONG} generates {@code setLong(...)}) instead of the Java type of the bound
+     * expression. For enum parameters and properties, an explicit {@code typeCustomize} takes
+     * precedence over the binding type inferred from {@link #enumMethodValue()}.
+     * {@link JDBCITypeConverterEnum#NONE} (the default) keeps the inferred binding type.
+     * </p>
+     * <p>
+     * The processor does not validate that the bound expression is assignable to the selected
+     * setter parameter; an incompatible combination fails when the generated source is compiled.
+     * </p>
+     *
+     * @return the enum constant selecting the JDBC setter, or {@link JDBCITypeConverterEnum#NONE}
      */
     JDBCITypeConverterEnum typeCustomize() default JDBCITypeConverterEnum.NONE;
 

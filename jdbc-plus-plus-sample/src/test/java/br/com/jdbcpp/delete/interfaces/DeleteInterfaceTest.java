@@ -173,4 +173,21 @@ public abstract class DeleteInterfaceTest {
         assertThat(selectCategoryDAO.selectAll()).isEmpty();
     }
 
+    @Test
+    void deleteByIdsWithStatementFactory() throws SQLException {
+        final var amount = customFaker.number().randomDigitNotZero();
+        for (int i = 0; i < amount; i++) {
+            insertCategoryDAO.insertFixData();
+        }
+
+        final var ids = selectCategoryDAO.selectAllWithCustomImpl().stream()
+                .map(CategoryInsertedClassDTO::getId)
+                .toList();
+
+        final var rowsAffected = deleteCategoryDAO.deleteWithFactory(ids);
+
+        assertThat(rowsAffected).isEqualTo(amount);
+        assertThat(selectCategoryDAO.selectAll()).isEmpty();
+    }
+
 }

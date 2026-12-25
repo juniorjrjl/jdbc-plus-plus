@@ -1,5 +1,6 @@
 package com.example;
 
+import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
@@ -33,6 +34,10 @@ public interface ReadMethodInfoFactoryTest {
     @Query("SELECT users FROM users WHERE id = :id:")
     User findUserById(Long id);
 
+    @Query("SELECT users FROM users")
+    @FullColumnMap("mapUser")
+    User findUserWithFullColumnMap();
+
     @Query("SELECT users FROM users WHERE name = :name:")
     List<User> findUsersByName(String name);
 
@@ -57,6 +62,10 @@ public interface ReadMethodInfoFactoryTest {
     @ResultBuildStrategy(ResultBuildStrategyType.SETTER)
     User findUserByIdWithSetter(Long id);
 
+    @Query("SELECT users FROM users WHERE id = :id:")
+    @ResultBuildStrategy(ResultBuildStrategyType.SIMPLE_RESULT)
+    User findUserByIdWithSimpleResult(Long id);
+
     @Query("SELECT users FROM users WHERE name = :name:")
     @ResultBuildStrategy(value = ResultBuildStrategyType.SETTER, collectionImplementationResult = LinkedList.class)
     List<User> findUsersByNameWithCustomList(String name);
@@ -77,8 +86,14 @@ public interface ReadMethodInfoFactoryTest {
     @ResultBuildStrategy(value = ResultBuildStrategyType.CONSTRUCTOR, collectionImplementationResult = LinkedList.class)
     List<User> findUsersByNameWithConstructorAndCustomList(String name);
 
-    @Query("SELECT name FROM users WHERE id = :id:")
+    @Query("SELECT users FROM users WHERE id = :id:")
     void invalidVoidReturn(Long id);
+
+    @Query(statementFactory = "buildName")
+    String findNameWithStatementFactory();
+
+    @Query(value = "SELECT name FROM users", statementFactory = "   ")
+    String findNameWithBlankStatementFactory();
 
     record User(Long id, String name) {}
 
