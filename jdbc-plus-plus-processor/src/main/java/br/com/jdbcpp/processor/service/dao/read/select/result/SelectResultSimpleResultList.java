@@ -15,7 +15,7 @@ public class SelectResultSimpleResultList {
         final var strategy = strategies.getFirst();
         JDBCUtil.getResultSetGetter(
                 TypeName.get(strategy.getType()),
-                "0",
+                ResultColumnAccessor.columnAccessor(strategy),
                 resultSetVar,
                 "model",
                 false,

@@ -107,9 +107,15 @@ public class ReadMethodInfoFactory {
                     .build();
         }
 
-        return needStrategyToSelectReturn(analysis.resultType()) ?
-                objectSelectResult(selectMethodInfoBuilder, method, analysis.resultType()) :
-                simpleSelectResult(selectMethodInfoBuilder, analysis.resultType());
+        final var resultBuildStrategy = method.getAnnotation(ResultBuildStrategy.class);
+        final var useSimpleResult = !needStrategyToSelectReturn(analysis.resultType()) ||
+                (nonNull(resultBuildStrategy) &&
+                        resultBuildStrategy.value() == SIMPLE_RESULT &&
+                        !typeUtil.isRecord(analysis.resultType()));
+
+        return useSimpleResult ?
+                simpleSelectResult(selectMethodInfoBuilder, analysis.resultType()) :
+                objectSelectResult(selectMethodInfoBuilder, method, analysis.resultType());
     }
 
     private ReadReturnAnalysis analyze(final ExecutableElement method) {

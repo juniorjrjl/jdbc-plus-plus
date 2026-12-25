@@ -62,6 +62,10 @@ public interface ReadMethodInfoFactoryTest {
     @ResultBuildStrategy(ResultBuildStrategyType.SETTER)
     User findUserByIdWithSetter(Long id);
 
+    @Query("SELECT users FROM users WHERE id = :id:")
+    @ResultBuildStrategy(ResultBuildStrategyType.SIMPLE_RESULT)
+    User findUserByIdWithSimpleResult(Long id);
+
     @Query("SELECT users FROM users WHERE name = :name:")
     @ResultBuildStrategy(value = ResultBuildStrategyType.SETTER, collectionImplementationResult = LinkedList.class)
     List<User> findUsersByNameWithCustomList(String name);

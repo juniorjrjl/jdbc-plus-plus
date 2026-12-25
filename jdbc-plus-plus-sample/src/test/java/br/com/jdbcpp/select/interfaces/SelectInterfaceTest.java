@@ -151,6 +151,44 @@ abstract class SelectInterfaceTest {
     }
 
     @Test
+    void selectNameById() throws SQLException {
+        final var categoryType = CategoryTypeEnum.TECHNOLOGY;
+        final var id = insertCategory(categoryType);
+
+        assertThat(selectCategoryDAO.findNameById(id)).isEqualTo(categoryType.name());
+        assertThat(selectCategoryDAO.findNameById(id + 1)).isNull();
+    }
+
+    @Test
+    void selectOptionalNameById() throws SQLException {
+        final var categoryType = CategoryTypeEnum.HEALTH;
+        final var id = insertCategory(categoryType);
+
+        assertThat(selectCategoryDAO.findOptionalNameById(id)).contains(categoryType.name());
+        assertThat(selectCategoryDAO.findOptionalNameById(id + 1)).isEmpty();
+    }
+
+    @Test
+    void selectAllNames() throws SQLException {
+        final var firstType = CategoryTypeEnum.TECHNOLOGY;
+        final var secondType = CategoryTypeEnum.HEALTH;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        assertThat(selectCategoryDAO.findAllNames())
+                .containsExactlyInAnyOrder(firstType.name(), secondType.name());
+    }
+
+    @Test
+    void countAllCategories() throws SQLException {
+        assertThat(selectCategoryDAO.countAllCategories()).isZero();
+
+        insertCategory(CategoryTypeEnum.ELECTRONIC);
+
+        assertThat(selectCategoryDAO.countAllCategories()).isOne();
+    }
+
+    @Test
     void selectOptionalRecordById() throws SQLException {
         final var categoryType = CategoryTypeEnum.HEALTH;
         final var id = insertCategory(categoryType);

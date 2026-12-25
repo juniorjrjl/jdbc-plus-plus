@@ -33,7 +33,7 @@ class SelectResultSimpleResultListTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = rs.getString(0);
+                  final var model = rs.getString(1);
                 }
                 """);
     }
@@ -47,7 +47,7 @@ class SelectResultSimpleResultListTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = resultSet.getLong(0);
+                  final var model = resultSet.getLong(1);
                 }
                 """);
     }
@@ -64,7 +64,7 @@ class SelectResultSimpleResultListTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = rs.getObject(0, com.example.SelectResultSimpleResultListTest.User.class);
+                  final var model = rs.getObject(1, com.example.SelectResultSimpleResultListTest.User.class);
                 }
                 """);
     }
@@ -81,7 +81,7 @@ class SelectResultSimpleResultListTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = rs.getString(0);
+                  final var model = rs.getString(1);
                 }
                 """);
     }

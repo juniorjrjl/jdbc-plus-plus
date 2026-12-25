@@ -38,9 +38,24 @@ public class SelectSingleMethodGenerator extends ReadMethodGenerator<SelectNulla
         );
 
         methodBuilder.addStatement("return model")
-                .nextControlFlow("else")
-                .addStatement("return null")
-                .endControlFlow();
+                .nextControlFlow("else");
+        if (methodInfo.getReturnType().getKind().isPrimitive()) {
+            methodBuilder.addStatement("return $L", primitiveDefault(methodInfo));
+        } else {
+            methodBuilder.addStatement("return null");
+        }
+        methodBuilder.endControlFlow();
+    }
+
+    private static String primitiveDefault(final SelectNullableMethodInfo methodInfo) {
+        return switch (methodInfo.getReturnType().getKind()) {
+            case BOOLEAN -> "false";
+            case CHAR -> "'\\0'";
+            case LONG -> "0L";
+            case FLOAT -> "0.0f";
+            case DOUBLE -> "0.0d";
+            default -> "0";
+        };
     }
 
 }

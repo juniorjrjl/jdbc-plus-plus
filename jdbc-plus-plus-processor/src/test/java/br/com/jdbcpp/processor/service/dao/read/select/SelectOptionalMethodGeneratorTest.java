@@ -12,6 +12,7 @@ import br.com.jdbcpp.processor.dto.parameter.ParamInfo;
 import br.com.jdbcpp.processor.dto.parameter.SimpleParamInfo;
 import br.com.jdbcpp.processor.dto.result.ConstructorStrategy;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
+import br.com.jdbcpp.processor.dto.result.SimpleResultStrategy;
 import br.com.jdbcpp.processor.dto.statement.StatementInfo;
 import br.com.jdbcpp.processor.dto.statement.StatementParam;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSetDelegator;
@@ -157,6 +158,44 @@ class SelectOptionalMethodGeneratorTest {
                       } else {
                         return java.util.Optional.empty();
                       }
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateOptionalSimpleResultSelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var methodInfo = createOptionalMethod(
+                "findOptionalName",
+                type(String.class),
+                List.of(),
+                statement("SELECT name FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(new SimpleResultStrategy(type(String.class), null)),
+                null
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.util.Optional<java.lang.String> findOptionalName() throws java.sql.SQLException {
+                  final var statement = "SELECT name FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var model = rs.getString(1);
+                      return java.util.Optional.of(model);
+                    } else {
+                      return java.util.Optional.empty();
                     }
                   } catch (final java.sql.SQLException e) {
                     throw e;

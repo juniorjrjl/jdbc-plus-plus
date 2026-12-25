@@ -9,6 +9,7 @@ import util.extension.MicroProcessorExtension;
 import util.extension.ProcessingEnv;
 
 import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.List;
 
@@ -25,22 +26,20 @@ class SelectResultSimpleResultTest {
     private ProcessingEnvironment processingEnv;
 
     @Test
-    void shouldBuildObjectAndReadFirstStrategy() {
+    void shouldReadFirstColumnIntoResultVariable() {
         final var strategies = List.of(new SimpleResultStrategy(type(String.class), null));
         final var methodBuilder = methodBuilder();
 
         new SelectResultSimpleResult().build(
                 strategies,
                 "model",
-                type(String.class),
                 "rs",
                 methodBuilder
         );
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = new java.lang.String();
-                  final var rsUnnamed = rs.getString(-1);
+                  final var model = rs.getString(1);
                 }
                 """);
     }
@@ -53,15 +52,13 @@ class SelectResultSimpleResultTest {
         new SelectResultSimpleResult().build(
                 strategies,
                 "value",
-                type(String.class),
                 "resultSet",
                 methodBuilder
         );
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var value = new java.lang.String();
-                  final var rsUnnamed = resultSet.getString(-1);
+                  final var value = resultSet.getString(1);
                 }
                 """);
     }
@@ -77,36 +74,55 @@ class SelectResultSimpleResultTest {
         new SelectResultSimpleResult().build(
                 strategies,
                 "model",
-                type(String.class),
                 "rs",
                 methodBuilder
         );
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = new java.lang.String();
-                  final var rsUnnamed = rs.getString(-1);
+                  final var model = rs.getString(1);
                 }
                 """);
     }
 
     @Test
-    void shouldUseReturnTypeForObjectAndStrategyTypeForRead() {
-        final var strategies = List.of(new SimpleResultStrategy(type(String.class), null));
+    void shouldReadPrimitiveType() {
+        final var intType = processingEnv.getTypeUtils().getPrimitiveType(TypeKind.INT);
+        final var strategies = List.of(new SimpleResultStrategy(intType, null));
         final var methodBuilder = methodBuilder();
 
         new SelectResultSimpleResult().build(
                 strategies,
                 "model",
-                type("com.example.SelectResultSimpleResultTest.User"),
                 "rs",
                 methodBuilder
         );
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = new com.example.SelectResultSimpleResultTest.User();
-                  final var rsUnnamed = rs.getString(-1);
+                  final var model = rs.getInt(1);
+                }
+                """);
+    }
+
+    @Test
+    void shouldUseObjectGetterForComplexType() {
+        final var strategies = List.of(new SimpleResultStrategy(
+                type("com.example.SelectResultSimpleResultTest.User"),
+                null
+        ));
+        final var methodBuilder = methodBuilder();
+
+        new SelectResultSimpleResult().build(
+                strategies,
+                "model",
+                "rs",
+                methodBuilder
+        );
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var model = rs.getObject(1, com.example.SelectResultSimpleResultTest.User.class);
                 }
                 """);
     }

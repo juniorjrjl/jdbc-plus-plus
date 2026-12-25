@@ -12,6 +12,7 @@ import br.com.jdbcpp.processor.dto.parameter.ParamInfo;
 import br.com.jdbcpp.processor.dto.parameter.SimpleParamInfo;
 import br.com.jdbcpp.processor.dto.result.ConstructorStrategy;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
+import br.com.jdbcpp.processor.dto.result.SimpleResultStrategy;
 import br.com.jdbcpp.processor.dto.statement.StatementInfo;
 import br.com.jdbcpp.processor.dto.statement.StatementParam;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSetDelegator;
@@ -32,6 +33,7 @@ import util.extension.ProcessingEnv;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import java.sql.SQLException;
@@ -239,6 +241,81 @@ class SelectSingleMethodGeneratorTest {
                       return model;
                     } else {
                       return null;
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateNullableSimpleResultSelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var methodInfo = createNullableMethod(
+                "findNameById",
+                type(String.class),
+                List.of(),
+                statement("SELECT name FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(new SimpleResultStrategy(type(String.class), null))
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public java.lang.String findNameById() throws java.sql.SQLException {
+                  final var statement = "SELECT name FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var model = rs.getString(1);
+                      return model;
+                    } else {
+                      return null;
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateNullablePrimitiveSimpleResultSelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var intType = processingEnv.getTypeUtils().getPrimitiveType(TypeKind.INT);
+        final var methodInfo = createNullableMethod(
+                "countUsers",
+                intType,
+                List.of(),
+                statement("SELECT COUNT(*) FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.SIMPLE_RESULT,
+                List.of(new SimpleResultStrategy(intType, null))
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public int countUsers() throws java.sql.SQLException {
+                  final var statement = "SELECT COUNT(*) FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var model = rs.getInt(1);
+                      return model;
+                    } else {
+                      return 0;
                     }
                   } catch (final java.sql.SQLException e) {
                     throw e;

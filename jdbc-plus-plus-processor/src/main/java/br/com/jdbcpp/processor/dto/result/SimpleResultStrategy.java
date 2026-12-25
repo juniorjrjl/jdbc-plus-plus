@@ -20,7 +20,7 @@ public class SimpleResultStrategy extends SelectReturnStrategy<SimpleResultStrat
                         COLLECTION_JAVA_TYPE,
                 Collections.emptyList(),
                 genericType,
-                -1
+                1
         );
     }
 

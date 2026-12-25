@@ -108,8 +108,7 @@ class SelectResultSetDelegatorTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = new java.lang.String();
-                  final var rsUnnamed = rs.getString(-1);
+                  final var model = rs.getString(1);
                 }
                 """);
     }
@@ -125,7 +124,7 @@ class SelectResultSetDelegatorTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var model = rs.getString(0);
+                  final var model = rs.getString(1);
                 }
                 """);
     }

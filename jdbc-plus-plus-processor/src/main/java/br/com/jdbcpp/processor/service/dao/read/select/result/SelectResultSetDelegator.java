@@ -58,7 +58,6 @@ public final class SelectResultSetDelegator {
                     simpleResult.build(
                             resultSetInfo.getSimpleResultStrategies(),
                             objectResultName,
-                            resultSetInfo.getReturnType(),
                             resultSetVar,
                             builder
                     );

@@ -12,9 +12,11 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  * Return type rules:
  * </p>
  * <ul>
- * <li>A single class instance</li>
- * <li>A collection of class instances (e.g., {@code List}, {@code Set})</li>
- * <li>An {@link java.util.Optional} of a class instance</li>
+ * <li>A single class instance or a single simple scalar value (primitives, wrappers,
+ * {@code String}, {@code BigDecimal}, {@code BigInteger}, {@code java.util.Date}, {@code UUID},
+ * temporal types, or enums); scalar values are read from result-set column 1</li>
+ * <li>A collection of class instances or simple scalar values (e.g., {@code List}, {@code Set})</li>
+ * <li>An {@link java.util.Optional} of a class instance or simple scalar value</li>
  * </ul>
  */
 @Retention(SOURCE)

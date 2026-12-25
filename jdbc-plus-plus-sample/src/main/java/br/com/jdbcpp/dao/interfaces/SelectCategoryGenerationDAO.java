@@ -65,6 +65,33 @@ public interface SelectCategoryGenerationDAO {
     CategorySelectClassDTO findClassByName(final String name) throws SQLException;
 
     @Query(value = """
+            SELECT name
+              FROM categories
+             WHERE id = :id:
+            """)
+    String findNameById(final long id) throws SQLException;
+
+    @Query(value = """
+            SELECT name
+              FROM categories
+             WHERE id = :id:
+            """)
+    Optional<String> findOptionalNameById(final long id) throws SQLException;
+
+    @Query(value = """
+            SELECT name
+              FROM categories
+             ORDER BY id
+            """)
+    List<String> findAllNames() throws SQLException;
+
+    @Query(value = """
+            SELECT COUNT(*)
+              FROM categories
+            """)
+    long countAllCategories() throws SQLException;
+
+    @Query(value = """
             SELECT id,
                    name,
                    priority,

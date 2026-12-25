@@ -292,7 +292,7 @@ class SelectCollectionMethodGeneratorTest {
                    {
                     final java.util.List<java.lang.String> result = new java.util.ArrayList<>();
                     while (rs.next()) {
-                      final var model = rs.getString(0);
+                      final var model = rs.getString(1);
                       result.add(model);
                     }
                     return result;
