@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -351,6 +352,54 @@ abstract class SelectInterfaceTest {
         );
 
         assertRecord(actual, categoryType);
+    }
+
+    @Test
+    void selectAllClassesWithColumnMapRange() throws SQLException {
+        final var firstType = CategoryTypeEnum.ELECTRONIC;
+        final var secondType = CategoryTypeEnum.FURNITURE;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllClassesWithColumnMapRange();
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategorySelectClassDTO::getName)
+                .containsExactlyInAnyOrder(
+                        firstType.name().toLowerCase(Locale.ROOT),
+                        secondType.name().toLowerCase(Locale.ROOT)
+                );
+        assertThat(actual).allSatisfy(category -> {
+            assertThat(category.getId()).isPositive();
+            assertThat(category.getPriority()).isNotNull();
+            assertThat(category.getCreatedAt()).isNotNull();
+            assertThat(category.getUpdatedAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void selectAllRecordsWithColumnMapRange() throws SQLException {
+        final var firstType = CategoryTypeEnum.TECHNOLOGY;
+        final var secondType = CategoryTypeEnum.HEALTH;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllRecordsWithColumnMapRange();
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategorySelectRecordDTO::name)
+                .containsExactlyInAnyOrder(
+                        firstType.name().toLowerCase(Locale.ROOT),
+                        secondType.name().toLowerCase(Locale.ROOT)
+                );
+        assertThat(actual).allSatisfy(record -> {
+            assertThat(record.id()).isPositive();
+            assertThat(record.priority()).isNotNull();
+            assertThat(record.createdAt()).isNotNull();
+            assertThat(record.updatedAt()).isNotNull();
+        });
     }
 
     @Test

@@ -4,6 +4,7 @@ import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.ParamKind;
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.QueryType;
+import br.com.jdbcpp.processor.dto.method.customization.ColumnMapRangeInfo;
 import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
@@ -238,6 +239,53 @@ class SelectSingleMethodGeneratorTest {
                    {
                     if (rs.next()) {
                       final var model = mapUser(rs);
+                      return model;
+                    } else {
+                      return null;
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateNullableSelectMethodWithColumnMapRangeWithoutParameterIndex() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectUser");
+        final var operationCustomize = new OperationCustomize(
+                null,
+                null,
+                null,
+                List.of(),
+                List.of(new ColumnMapRangeInfo("mapUser", 1, 1))
+        );
+        final var methodInfo = createNullableMethod(
+                "selectUser",
+                fixtureMethod.getReturnType(),
+                List.of(),
+                statement("SELECT id FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.CONSTRUCTOR,
+                List.of(constructorStrategy("id", type(String.class))),
+                operationCustomize
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
+                  final var statement = "SELECT id FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var rsId = mapUser(rs, 1);
+                      final var model = new com.example.SelectSingleMethodGeneratorTest.User(rsId);
                       return model;
                     } else {
                       return null;

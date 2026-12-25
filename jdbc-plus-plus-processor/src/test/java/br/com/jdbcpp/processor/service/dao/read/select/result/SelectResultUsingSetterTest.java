@@ -133,7 +133,9 @@ class SelectResultUsingSetterTest {
                   final var rsId = rs.getString("id");
                   model.setId(rsId);
                   final var rsName = mapUser(rs, 2);
-                  paramIndex += 2;
+                  model.setName(rsName);
+                  final var rsAge = mapUser(rs, 3);
+                  model.setAge(rsAge);
                 }
                 """);
     }
@@ -167,7 +169,9 @@ class SelectResultUsingSetterTest {
                 void test() {
                   final var model = new com.example.SelectResultUsingSetterTest.User();
                   final var rsId = mapUser(rs, 1);
-                  paramIndex += 2;
+                  model.setId(rsId);
+                  final var rsName = mapUser(rs, 2);
+                  model.setName(rsName);
                   final var rsAge = rs.getInt("age");
                   model.setAge(rsAge);
                 }

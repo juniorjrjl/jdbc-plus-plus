@@ -48,23 +48,25 @@ public class SelectResultUsingSetter {
                                           final List<ColumnMapRangeInfo> columnMapRange) {
         final var plan = ColumnMapRangePlan.of(strategies.size(), columnMapRange);
         for (final var segment : plan.segments()) {
-            final var strategy = strategies.get(segment.strategyIndex());
-            if (segment.isCustomRange()) {
-                final var range = requireNonNull(segment.range());
-                final var rsVarName = JDBCUtil.getResultSetVarName(strategy.getName());
-                builder.addStatement(
-                        "final var $L = $L($L, $L)",
-                        rsVarName,
-                        range.method(),
-                        resultSetVar,
-                        segment.strategyIndex() + 1
-                );
-                builder.addStatement("paramIndex += $L", segment.columnsCovered());
-                continue;
+            for (var offset = 0; offset < segment.columnsCovered(); offset++) {
+                final var strategyIndex = segment.strategyIndex() + offset;
+                final var strategy = strategies.get(strategyIndex);
+                final String rsValue;
+                if (segment.isCustomRange()) {
+                    final var range = requireNonNull(segment.range());
+                    rsValue = JDBCUtil.getResultSetVarName(strategy.getName());
+                    builder.addStatement(
+                            "final var $L = $L($L, $L)",
+                            rsValue,
+                            range.method(),
+                            resultSetVar,
+                            strategyIndex + 1
+                    );
+                } else {
+                    rsValue = getResultSetValue(strategy, resultSetVar, builder);
+                }
+                builder.addStatement("$L.$N($L)", objectResultName, strategy.getMethodName(), rsValue);
             }
-
-            final var rsValue = getResultSetValue(strategy, resultSetVar, builder);
-            builder.addStatement("$L.$N($L)", objectResultName, strategy.getMethodName(), rsValue);
         }
     }
 

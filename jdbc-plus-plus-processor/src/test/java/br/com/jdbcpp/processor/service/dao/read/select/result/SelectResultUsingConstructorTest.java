@@ -127,9 +127,9 @@ class SelectResultUsingConstructorTest {
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
                   final var rsId = rs.getString("id");
-                  final var rsName = mapUser(rs,2);
-                  paramIndex += 2;
-                  final var model = new com.example.SelectResultUsingConstructorTest.User(rsId, rsName);
+                  final var rsName = mapUser(rs, 2);
+                  final var rsAge = mapUser(rs, 3);
+                  final var model = new com.example.SelectResultUsingConstructorTest.User(rsId, rsName, rsAge);
                 }
                 """);
     }
@@ -161,10 +161,10 @@ class SelectResultUsingConstructorTest {
 
         assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
                 void test() {
-                  final var rsId = mapUser(rs,1);
-                  paramIndex += 2;
+                  final var rsId = mapUser(rs, 1);
+                  final var rsName = mapUser(rs, 2);
                   final var rsAge = rs.getInt("age");
-                  final var model = new com.example.SelectResultUsingConstructorTest.User(rsId, rsAge);
+                  final var model = new com.example.SelectResultUsingConstructorTest.User(rsId, rsName, rsAge);
                 }
                 """);
     }

@@ -2,6 +2,7 @@ package br.com.jdbcpp.dao.abstracts;
 
 import br.com.jdbcpp.api.DAO;
 import br.com.jdbcpp.api.dynamic.DynamicQuery;
+import br.com.jdbcpp.api.method.customize.ColumnMapRange;
 import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
@@ -23,6 +24,7 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -300,6 +302,34 @@ public abstract class SelectCategoryGenerationDAO {
                    created_at,
                    updated_at
               FROM categories
+             ORDER BY id
+            """)
+    @ResultBuildStrategy(value = SETTER)
+    @ColumnMapRange(value = "toLowerCaseName", start = 2, end = 2)
+    @ColumnMapRange(value = "toOffsetDateTime", start = 4, end = 5)
+    public abstract List<CategorySelectClassDTO> findAllClassesWithColumnMapRange() throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             ORDER BY id
+            """)
+    @ResultBuildStrategy(value = CONSTRUCTOR)
+    @ColumnMapRange(value = "toLowerCaseName", start = 2, end = 2)
+    @ColumnMapRange(value = "toOffsetDateTime", start = 4, end = 5)
+    public abstract List<CategorySelectRecordDTO> findAllRecordsWithColumnMapRange() throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
              WHERE name = :name:
             """)
     @FullColumnMap("mapCategory")
@@ -447,6 +477,14 @@ public abstract class SelectCategoryGenerationDAO {
                 )
                 .build();
         return built.bind(connection.prepareStatement(built.sql()));
+    }
+
+    protected String toLowerCaseName(final ResultSet rs, final int columnIndex) throws SQLException {
+        return rs.getString(columnIndex).toLowerCase(Locale.ROOT);
+    }
+
+    protected OffsetDateTime toOffsetDateTime(final ResultSet rs, final int columnIndex) throws SQLException {
+        return rs.getObject(columnIndex, OffsetDateTime.class);
     }
 
     protected CategorySelectClassDTO mapCategory(final ResultSet rs) throws SQLException {

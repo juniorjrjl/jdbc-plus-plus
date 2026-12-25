@@ -68,34 +68,36 @@ public class SelectResultUsingConstructor {
         final var plan = ColumnMapRangePlan.of(strategies.size(), columnMapRange);
         final var rsVarNames = new ArrayList<String>();
         for (final var segment : plan.segments()) {
-            final var strategy = strategies.get(segment.strategyIndex());
-            final String rsVarName;
-            if (segment.isCustomRange()) {
-                final var range = requireNonNull(segment.range());
-                rsVarName = JDBCUtil.getResultSetVarName(strategy.getName());
-                builder.addStatement(
-                        "final var $L = $L($L,$L)",
-                        rsVarName,
-                        range.method(),
-                        resultSetVar,
-                        segment.strategyIndex() + 1
-                );
-                builder.addStatement("paramIndex += $L", segment.columnsCovered());
-            } else {
-                rsVarName = JDBCUtil.getResultSetGetter(
-                        TypeName.get(strategy.getType()),
-                        ResultColumnAccessor.columnAccessor(strategy),
-                        resultSetVar,
-                        strategy.getName(),
-                        true,
-                        builder);
-            }
+            for (var offset = 0; offset < segment.columnsCovered(); offset++) {
+                final var strategyIndex = segment.strategyIndex() + offset;
+                final var strategy = strategies.get(strategyIndex);
+                final String rsVarName;
+                if (segment.isCustomRange()) {
+                    final var range = requireNonNull(segment.range());
+                    rsVarName = JDBCUtil.getResultSetVarName(strategy.getName());
+                    builder.addStatement(
+                            "final var $L = $L($L, $L)",
+                            rsVarName,
+                            range.method(),
+                            resultSetVar,
+                            strategyIndex + 1
+                    );
+                } else {
+                    rsVarName = JDBCUtil.getResultSetGetter(
+                            TypeName.get(strategy.getType()),
+                            ResultColumnAccessor.columnAccessor(strategy),
+                            resultSetVar,
+                            strategy.getName(),
+                            true,
+                            builder);
+                }
 
-            if (!rsVarNames.isEmpty()) {
-                constructorCode.append(", ");
+                if (!rsVarNames.isEmpty()) {
+                    constructorCode.append(", ");
+                }
+                rsVarNames.add(rsVarName);
+                constructorCode.append("$L");
             }
-            rsVarNames.add(rsVarName);
-            constructorCode.append("$L");
         }
         constructorCode.append(")");
         emitConstructorStatement(builder, objectResultName, returnType, constructorCode, rsVarNames);
