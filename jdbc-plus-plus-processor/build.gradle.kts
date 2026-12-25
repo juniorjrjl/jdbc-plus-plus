@@ -1,10 +1,9 @@
 plugins {
     java
     jacoco
+    `maven-publish`
+    signing
 }
-
-group = "br.com.jdbcpp"
-version = "1.0.0"
 
 repositories {
     mavenCentral()
@@ -29,6 +28,90 @@ dependencies {
 
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+val projectUrl = providers.gradleProperty("projectUrl")
+    .orElse("https://github.com/juniorjrjl/jdbc-plus-plus")
+val licenseName = providers.gradleProperty("projectLicenseName").orNull
+val licenseUrl = providers.gradleProperty("projectLicenseUrl").orNull
+val developerId = providers.gradleProperty("developerId").orNull
+val developerName = providers.gradleProperty("developerName").orNull
+val developerEmail = providers.gradleProperty("developerEmail").orNull
+val scmConnection = providers.gradleProperty("scmConnection")
+    .orElse("scm:git:https://github.com/juniorjrjl/jdbc-plus-plus.git")
+val scmDeveloperConnection = providers.gradleProperty("scmDeveloperConnection")
+    .orElse("scm:git:ssh://git@github.com/juniorjrjl/jdbc-plus-plus.git")
+val repositoryUrl = providers.gradleProperty("publishRepositoryUrl").orNull
+val repositoryUsername = providers.gradleProperty("publishRepositoryUsername").orNull
+val repositoryPassword = providers.gradleProperty("publishRepositoryPassword").orNull
+val signingKey = providers.gradleProperty("signingKey").orNull
+val signingPassword = providers.gradleProperty("signingPassword").orNull
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+            pom {
+                name.set("JDBC++ Processor")
+                description.set("Annotation processor that generates JDBC++ DAO implementations")
+                url.set(projectUrl)
+                if (licenseName != null && licenseUrl != null) {
+                    licenses {
+                        license {
+                            name.set(licenseName)
+                            url.set(licenseUrl)
+                        }
+                    }
+                }
+                if (developerName != null) {
+                    developers {
+                        developer {
+                            if (developerId != null) id.set(developerId)
+                            name.set(developerName)
+                            if (developerEmail != null) email.set(developerEmail)
+                        }
+                    }
+                }
+                scm {
+                    url.set(projectUrl)
+                    connection.set(scmConnection)
+                    developerConnection.set(scmDeveloperConnection)
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "staging"
+            url = uri(layout.buildDirectory.dir("repo"))
+        }
+        if (repositoryUrl != null) {
+            maven {
+                name = "release"
+                url = uri(repositoryUrl)
+                if (repositoryUsername != null || repositoryPassword != null) {
+                    credentials {
+                        username = repositoryUsername
+                        password = repositoryPassword
+                    }
+                }
+            }
+        }
+    }
+}
+
+signing {
+    if (signingKey != null) {
+        useInMemoryPgpKeys(signingKey, signingPassword)
+        sign(publishing.publications)
+    } else if (signingPassword != null) {
+        throw GradleException("signingKey must be provided when signingPassword is set")
+    }
 }
 
 tasks.jacocoTestReport {
