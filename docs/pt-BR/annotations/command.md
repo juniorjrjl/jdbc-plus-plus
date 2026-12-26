@@ -1,6 +1,6 @@
 # `@Command`
 
-[English](../../en/annotations/command.md) | Português
+[English](../../en/annotations/command.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -15,15 +15,15 @@ A implementação gerada obtém uma `Connection` do `DataSource` do DAO, prepara
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | `""` | Statement SQL com parâmetros nomeados JDBC++ (`:name:`, `:name++:`). Mutuamente exclusivo com `statementFactory` não vazio. |
-| `statementFactory` | `String` | `""` | Nome de um método DAO que constrói e vincula o `PreparedStatement`. Mutuamente exclusivo com `value` não vazio. Não pode ser combinado com `@InputMap` ou `@InputMapRange`. |
-| `commandType` | `CommandType` | `INSERT` | Tipo de operação: `INSERT`, `UPDATE` ou `DELETE`. |
-| `returnRowsAffected` | `boolean` | `false` | Retorna o número de linhas afetadas. Exige tipo de retorno `int`, `Integer`, `long` ou `Long`. |
-| `returnedDataNameOrIndex` | `String[]` | `{}` | Nome(s) ou índice(s) da coluna de chave gerada passados ao `prepareStatement` para métodos INSERT. Se todas as entradas forem numéricas, o código gerado usa `new int[]{...}`; senão usa `new String[]{...}`. |
-| `packException` | `Class<? extends RuntimeException>` | `None.class` | Modo de tratamento de exceção: `None.class` usa `throws SQLException`; uma classe personalizada exige construtor que aceite `Throwable` e é instanciada no catch gerado. |
-| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Sobrescreve o tipo de getter JDBC usado para ler a coluna 1 de chave gerada em retornos diretos de INSERT. |
+| Atributo                  | Tipo                                | Padrão       | Efeito                                                                                                                                                                                                                                                                                          |
+|---------------------------|-------------------------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `value`                   | `String`                            | `""`         | Statement SQL com parâmetros nomeados JDBC++ (`:name:`, `:name++:`). Mutuamente exclusivo com `statementFactory` não vazio.                                                                                                                                                                     |
+| `statementFactory`        | `String`                            | `""`         | Nome de um método DAO que constrói e vincula o `PreparedStatement`. Mutuamente exclusivo com `value` não vazio. Não pode ser combinado com `@InputMap` ou `@InputMapRange`.                                                                                                                     |
+| `commandType`             | `CommandType`                       | `INSERT`     | Tipo de operação: `INSERT`, `UPDATE` ou `DELETE`.                                                                                                                                                                                                                                               |
+| `returnRowsAffected`      | `boolean`                           | `false`      | Retorna o número de linhas afetadas. Exige tipo de retorno `int`, `Integer`, `long` ou `Long`.                                                                                                                                                                                                  |
+| `returnedDataNameOrIndex` | `String[]`                          | `{}`         | Nome(s) ou índice(s) da coluna de chave gerada passados ao `prepareStatement` para métodos INSERT. Se todas as entradas forem numéricas, o código gerado usa `new int[]{...}`; senão usa `new String[]{...}`. (**IMPORTANTE: verificar compatibilidade da implementação usada em seu projeto**) |
+| `packException`           | `Class<? extends RuntimeException>` | `None.class` | Modo de tratamento de exceção: `None.class` usa `throws SQLException`; uma classe personalizada exige construtor que aceite `Throwable` e é instanciada no catch gerado.                                                                                                                        |
+| `typeCustomize`           | `JDBCITypeConverterEnum`            | `NONE`       | Sobrescreve o tipo de getter JDBC usado para ler a coluna 1 de chave gerada em retornos diretos de INSERT.                                                                                                                                                                                      |
 
 ### Parâmetros nomeados SQL
 
@@ -47,13 +47,13 @@ Usado com `@Command` em métodos INSERT que retornam chave gerada diretamente (s
 
 O processador valida tipos de retorno conforme a operação:
 
-| Configuração | Tipos de retorno permitidos | Comportamento gerado |
-| --- | --- | --- |
-| `returnRowsAffected = true` (INSERT/UPDATE/DELETE) | `int`, `Integer`, `long`, `Long` | Retorna o valor de `stmt.executeUpdate()`. |
-| `INSERT`, `returnRowsAffected = false`, `void` | `void` | Executa o update e retorna. |
-| `INSERT`, `returnRowsAffected = false`, não void | Qualquer tipo legível via JDBC pelo processador/gerador (o sample usa `long`, `Integer`, `UUID`) | Executa update, chama `getGeneratedKeys()`, mapeia a coluna 1 (ou delega para `@FullColumnMap` / `@ResultSetMap`) e retorna o valor. |
-| `UPDATE`, `returnRowsAffected = false` | `void` é permitido; o validador também aceita o tipo da classe recebida | `void` executa e retorna. Código gerado não void usa o caminho de chaves geradas; veja limitações. |
-| `DELETE`, `returnRowsAffected = false` | Apenas `void` (a menos que `@FullColumnMap` ignore essa verificação) | Executa o delete e retorna. |
+| Configuração                                       | Tipos de retorno permitidos                                                                      | Comportamento gerado                                                                                                                 |
+|----------------------------------------------------|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `returnRowsAffected = true` (INSERT/UPDATE/DELETE) | `int`, `Integer`, `long`, `Long`                                                                 | Retorna o valor de `stmt.executeUpdate()`.                                                                                           |
+| `INSERT`, `returnRowsAffected = false`, `void`     | `void`                                                                                           | Executa o update e retorna.                                                                                                          |
+| `INSERT`, `returnRowsAffected = false`, não void   | Qualquer tipo legível via JDBC pelo processador/gerador (o sample usa `long`, `Integer`, `UUID`) | Executa update, chama `getGeneratedKeys()`, mapeia a coluna 1 (ou delega para `@FullColumnMap` / `@ResultSetMap`) e retorna o valor. |
+| `UPDATE`, `returnRowsAffected = false`             | `void` é permitido; o validador também aceita o tipo da classe recebida                          | `void` executa e retorna. Código gerado não void usa o caminho de chaves geradas; veja limitações.                                   |
+| `DELETE`, `returnRowsAffected = false`             | Apenas `void` (a menos que `@FullColumnMap` ignore essa verificação)                             | Executa o delete e retorna.                                                                                                          |
 
 Detalhes do tratamento de chaves geradas:
 

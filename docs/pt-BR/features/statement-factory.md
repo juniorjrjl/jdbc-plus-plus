@@ -1,6 +1,6 @@
 # Fábrica de statement
 
-[English](../../en/features/statement-factory.md) | Português
+[English](../../en/features/statement-factory.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 

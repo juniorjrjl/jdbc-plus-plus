@@ -1,6 +1,6 @@
-# Getting Started (under construction)
+## Getting Started (under construction)
 
-English | [Português](README.pt-BR.md)
+English | [Português - Brasil](README.pt-BR.md)
 
 This guide shows the minimum setup required to declare and use a JDBC++ DAO.
 

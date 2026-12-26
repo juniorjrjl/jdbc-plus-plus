@@ -1,18 +1,26 @@
-# Primeiros Passos (em construção)
+# JDBC ++
 
-[English](README.md) | Português
+[English](README.md) | Português - Brasil
+
+## O que é o JDBC ++
+
+JDBC ++ é uma biblioteca Java que usa [annotation processor](https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html#annotation-processing) para gerar código Java usando JDBC. Com o objetivo de facilitar a criação de  interface entre o projeto Java que se comunica com o banco de dados. Podemos destacar como características do projeto:
+ * O código gerado é baseado no contrato do JDBC (package java.sql), dessa forma a biblioteca é agnostica a implementação;
+ * Possibilidade de customização de partes dos métodos para uso de features da implementação usada sem violar o principio da biblioteca de gerar código independete da implementação;
+ * Geração de código puro JDBC, sem uso de reflection na execução das operações do banco de dados
+
 
 Este guia mostra a configuração mínima necessária para declarar e usar um DAO JDBC++.
 
 ## Requisitos
 
 - Java 21.
-- Um `DataSource` JDBC e um driver JDBC compatível disponíveis em tempo de execução.
-- Processamento de anotações habilitado na ferramenta de build.
+- Uma implementação do JDBC importada no projeto de acordo com o banco escolhido
+- Annotation Processor habilitado na ferramenta de build.
 
 ## Dependências
 
-Os módulos são identificados pelo grupo `br.com.jdbcpp` e versão `1.0.0`. Adicione a API como dependência comum e o processador ao caminho de processamento de anotações.
+Os módulos são identificados pelo grupo `br.com.jdbcpp`. Adicione a API como dependência comum e o processador ao caminho de annotation processors.
 
 Gradle (Kotlin DSL):
 
@@ -23,20 +31,39 @@ dependencies {
 }
 ```
 
-Este repositório não configura atualmente `maven-publish`, portanto as coordenadas acima exigem artefatos publicados/instalados pelo seu ambiente. Ao consumir os módulos a partir de um checkout deste projeto multi-módulo, use as dependências de projeto:
+Gradle (Groovy DSL):
 
-```kotlin
+```groovy
 dependencies {
-    implementation(project(":jdbc-plus-plus-api"))
-    annotationProcessor(project(":jdbc-plus-plus-processor"))
+implementation 'br.com.jdbcpp:jdbc-plus-plus-api:1.0.0'
+annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:1.0.0'
 }
+```
+
+Maven:
+
+```xml
+<dependencies>
+    <dependency>
+        <groupId>br.com.jdbcpp</groupId>
+        <artifactId>jdbc-plus-plus-api</artifactId>
+        <version>1.0.0</version>
+    </dependency>
+
+    <dependency>
+        <groupId>br.com.jdbcpp</groupId>
+        <artifactId>jdbc-plus-plus-processor</artifactId>
+        <version>1.0.0</version>
+        <scope>provided</scope>
+    </dependency>
+</dependencies>
 ```
 
 No Maven, adicione `jdbc-plus-plus-api` como dependência e `jdbc-plus-plus-processor` em `annotationProcessorPaths` do `maven-compiler-plugin`.
 
 ## DAO mínimo
 
-Declare o tipo de resultado e uma interface anotada com `@DAO`:
+Para começar a usar basta criar uma interface anotado com e definir métodos de leitura (`@Query`) ou escrita (`@Command`)@DAO`:
 
 ```java
 import br.com.jdbcpp.api.DAO;
@@ -53,34 +80,37 @@ record Category(long id, String name) {}
 @DAO
 public interface CategoryDao {
 
-    @Command(
-            value = "INSERT INTO categories (name) VALUES (:name:)",
-            returnedDataNameOrIndex = "id"
-    )
+    @Command(value = "INSERT INTO categories (name) VALUES (:name:)", 
+            returnedDataNameOrIndex = "id")
     long insert(String name) throws SQLException;
 
-    @Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+    @Query(value = """
+            SELECT id,
+                   name
+              FROM categories
+             WHERE id = :id:
+            """)
     Optional<Category> findById(long id) throws SQLException;
 
-    @Query(value = "SELECT id, name FROM categories ORDER BY id")
+    @Query(value = """
+            SELECT id,
+                   name
+              FROM categories
+             ORDER BY id
+            """)
     List<Category> findAll() throws SQLException;
 
-    @Command(
-            value = "UPDATE categories SET name = :name: WHERE id = :id:",
+    @Command(value = "UPDATE categories SET name = :name: WHERE id = :id:",
             commandType = CommandType.UPDATE,
-            returnRowsAffected = true
-    )
+            returnRowsAffected = true)
     int update(long id, String name) throws SQLException;
 
-    @Command(
-            value = "DELETE FROM categories WHERE id = :id:",
-            commandType = CommandType.DELETE
-    )
+    @Command(value = "DELETE FROM categories WHERE id = :id:", 
+            commandType = CommandType.DELETE)
     void delete(long id) throws SQLException;
 }
 ```
-
-A tabela usada pelos exemplos deve existir no banco de dados de destino com as colunas `id` e `name`. Os parâmetros do construtor do record são mapeados para as colunas de resultado `1` e `2`, em ordem, portanto a ordem das colunas no `SELECT` deve corresponder à ordem dos componentes do record.
+Considere que temos uma tabela em nosso banco de dados compatível com os statements definidos acima. O código gerado irá considerar os parâmetros de entrada e saída definidos nos métodos para gerar a implementação que atenda corretamente o contrato definido. Importante destacar que nos métodos de leitura a ordem das colunas na select será a ordem seguida para repassar os valores para o construtor
 
 ## Uso do DAO gerado
 
@@ -89,9 +119,11 @@ O processador gera uma classe pública chamada `<NomeSimplesDoDao>Impl` no mesmo
 ```java
 import br.com.jdbcpp.dao.CategoryDao;
 import br.com.jdbcpp.dao.CategoryDaoImpl;
+import javax.sql.DataSource;
 
-DataSource dataSource = // seu DataSource configurado
-CategoryDao categoryDao = new CategoryDaoImpl(dataSource);
+DataSource dataSource =// forneça uma implementação de `javax.sql.DataSource`
+// as classes geradas terão o sufixo `Impl` e um construtor que espera o DataSource
+CategoryDao categoryDao = new CategoryDaoImpl(dataSource); 
 
 long id = categoryDao.insert("Food");
 Optional<Category> found = categoryDao.findById(id);
@@ -102,10 +134,9 @@ categoryDao.delete(id);
 
 Os métodos gerados obtêm e fecham a conexão JDBC, o statement e o result set. Você fornece apenas o `DataSource` e a configuração de conexão com o banco de destino.
 
-## Detalhes da configuração obrigatória
+## Classes Abstratas
 
-- Mantenha `annotationProcessor(project(":jdbc-plus-plus-processor"))` ou o artefato equivalente do processador no caminho de processamento de anotações. Nenhum arquivo gerado é editado manualmente.
-- `@DAO` aceita interfaces e classes abstratas. Uma classe abstrata também deve declarar um campo `protected final DataSource` e um construtor `public` ou `protected` com parâmetro `DataSource`. A subclasse gerada estende a classe abstrata e repassa os parâmetros do construtor. Exemplo:
+Também é possível trabalhar usando classes abstratas, nesse caso você deve fornecer um construtor que espere um DataSource de tenha como propriedade um dataSource protected
 
 ```java
 @DAO
@@ -117,14 +148,15 @@ public abstract class CategoryDao {
         this.dataSource = dataSource;
     }
 
-    @Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+    @Query(value = """
+            SELECT id,
+                   name
+              FROM categories
+             WHERE id = :id:""")
     public abstract Optional<Category> findById(long id) throws SQLException;
 }
 ```
 
 Instancie como `new CategoryDaoImpl(dataSource)`.
-
-- Parâmetros SQL nomeados usam `:name:` para um único valor e `:name++:` para uma coleção ou array expandido em uma lista de placeholders entre parênteses. Os parâmetros do método são vinculados a esses nomes, e propriedades de DTO são mapeadas com `@InputParam` quando for necessário personalizar.
-- Por padrão, um método `@Query` que lança `SQLException` declara a mesma exceção. Use `packException` para encapsular `SQLException` em uma exceção runtime personalizada, ou `statementFactory` quando o SQL e a vinculação precisarem ser construídos manualmente.
 
 A documentação completa de anotações e recursos está disponível em [docs/README.pt-BR.md](docs/README.pt-BR.md).

@@ -1,6 +1,6 @@
 # Resolvedor de parâmetros nomeados
 
-[English](../../en/features/named-parameter-resolver.md) | Português
+[English](../../en/features/named-parameter-resolver.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -16,9 +16,9 @@ A classe é `public final` com construtor privado; use seus métodos estáticos.
 
 ## Sintaxe dos marcadores
 
-| Marcador | Resolução |
-| --- | --- |
-| `:name:` | Um placeholder `?`. |
+| Marcador   | Resolução                                                                                                                     |
+|------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `:name:`   | Um placeholder `?`.                                                                                                           |
 | `:name++:` | Lista entre parênteses separada por vírgula e espaço de placeholders `?`, um por valor configurado (por exemplo `(?, ?, ?)`). |
 
 - `name` é composto por um ou mais caracteres de `[A-Za-z0-9_]`.
@@ -29,11 +29,11 @@ A classe é `public final` com construtor privado; use seus métodos estáticos.
 
 ## Métodos estáticos
 
-| Método | Comportamento |
-| --- | --- |
-| `static String resolve(String query)` | Resolve marcadores simples `:name:`. Se a consulta contiver qualquer marcador `:name++:`, lança `IllegalArgumentException` com mensagem `No size provided for multi-value parameter: <name>`. |
-| `static String resolve(String query, int multiValueSize)` | Resolve todo marcador `:name++:` na consulta usando a mesma contagem. Lança `IllegalArgumentException` com mensagem `Multi-value size must be non-negative: <size>` imediatamente quando `multiValueSize < 0`. |
-| `static String resolve(String query, Map<String, IntSupplier> parameterCounts)` | Resolve marcadores simples e cada nome distinto de parâmetro multi-valor através de sua entrada `IntSupplier` no mapa. |
+| Método                                                                          | Comportamento                                                                                                                                                                                                  |
+|---------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `static String resolve(String query)`                                           | Resolve marcadores simples `:name:`. Se a consulta contiver qualquer marcador `:name++:`, lança `IllegalArgumentException` com mensagem `No size provided for multi-value parameter: <name>`.                  |
+| `static String resolve(String query, int multiValueSize)`                       | Resolve todo marcador `:name++:` na consulta usando a mesma contagem. Lança `IllegalArgumentException` com mensagem `Multi-value size must be non-negative: <size>` imediatamente quando `multiValueSize < 0`. |
+| `static String resolve(String query, Map<String, IntSupplier> parameterCounts)` | Resolve marcadores simples e cada nome distinto de parâmetro multi-valor através de sua entrada `IntSupplier` no mapa.                                                                                         |
 
 ### Detalhes de `resolve(String query, Map<String, IntSupplier> parameterCounts)`
 

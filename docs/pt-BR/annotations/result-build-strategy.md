@@ -1,6 +1,6 @@
 # `@ResultBuildStrategy`
 
-[English](../../en/annotations/result-build-strategy.md) | Português
+[English](../../en/annotations/result-build-strategy.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -13,18 +13,18 @@
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `ResultBuildStrategyType` | obrigatório (sem padrão) | Estratégia de mapeamento: `CONSTRUCTOR`, `SETTER` ou `SIMPLE_RESULT`. |
-| `collectionImplementationResult` | `Class<? extends Collection>` | `Collection.class` | Implementação concreta de coleção para métodos de consulta que retornam coleção. |
+| Atributo                         | Tipo                          | Padrão                   | Efeito                                                                           |
+|----------------------------------|-------------------------------|--------------------------|----------------------------------------------------------------------------------|
+| `value`                          | `ResultBuildStrategyType`     | obrigatório (sem padrão) | Estratégia de mapeamento: `CONSTRUCTOR`, `SETTER` ou `SIMPLE_RESULT`.            |
+| `collectionImplementationResult` | `Class<? extends Collection>` | `Collection.class`       | Implementação concreta de coleção para métodos de consulta que retornam coleção. |
 
 ### `value` — `ResultBuildStrategyType`
 
-| Valor | Significado |
-| --- | --- |
-| `CONSTRUCTOR` | Instancia a classe de resultado usando um construtor público e passa os valores do result set como argumentos do construtor. |
-| `SETTER` | Instancia a classe de resultado com seu construtor sem argumentos e chama setters para cada campo mapeado. |
-| `SIMPLE_RESULT` | Trata o resultado como um valor simples em vez de uma classe de resultado. |
+| Valor           | Significado                                                                                                                  |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------|
+| `CONSTRUCTOR`   | Instancia a classe de resultado usando um construtor público e passa os valores do result set como argumentos do construtor. |
+| `SETTER`        | Instancia a classe de resultado com seu construtor sem argumentos e chama setters para cada campo mapeado.                   |
+| `SIMPLE_RESULT` | Trata o resultado como um valor simples em vez de uma classe de resultado.                                                   |
 
 #### Seleção padrão
 

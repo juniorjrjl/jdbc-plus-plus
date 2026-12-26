@@ -1,6 +1,6 @@
 # `@PropStrategy`
 
-[English](../../en/annotations/prop-strategy.md) | Português
+[English](../../en/annotations/prop-strategy.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -13,12 +13,12 @@
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | `""` | Nome de método setter personalizado para mapeamento `SETTER`. Em branco, o processador usa `set<Campo>` ou um método alternativo com o nome do campo. |
-| `resultSetIndex` | `int` | `-1` | Índice de coluna do result set baseado em 1. `-1` (ou qualquer índice omitido quando o modo índice não está ativo) seleciona acesso por nome. |
-| `ignore` | `boolean` | `false` | Exclui o campo do mapeamento de resultado. A anotação ainda deve estar no campo para o processador ignorá-lo. |
-| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Sobrescreve o getter `ResultSet` usado para ler esta propriedade. A string de tipo do enum seleciona o getter (por exemplo `STRING` gera `getString`). Aplica-se tanto ao mapeamento `SETTER` quanto `CONSTRUCTOR`. `NONE` usa o getter selecionado pelo tipo declarado do campo/parâmetro de construtor. |
+| Atributo         | Tipo                     | Padrão  | Efeito                                                                                                                                                                                                                                                                                                    |
+|------------------|--------------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `value`          | `String`                 | `""`    | Nome de método setter personalizado para mapeamento `SETTER`. Em branco, o processador usa `set<Campo>` ou um método alternativo com o nome do campo.                                                                                                                                                     |
+| `resultSetIndex` | `int`                    | `-1`    | Índice de coluna do result set baseado em 1. `-1` (ou qualquer índice omitido quando o modo índice não está ativo) seleciona acesso por nome.                                                                                                                                                             |
+| `ignore`         | `boolean`                | `false` | Exclui o campo do mapeamento de resultado. A anotação ainda deve estar no campo para o processador ignorá-lo.                                                                                                                                                                                             |
+| `typeCustomize`  | `JDBCITypeConverterEnum` | `NONE`  | Sobrescreve o getter `ResultSet` usado para ler esta propriedade. A string de tipo do enum seleciona o getter (por exemplo `STRING` gera `getString`). Aplica-se tanto ao mapeamento `SETTER` quanto `CONSTRUCTOR`. `NONE` usa o getter selecionado pelo tipo declarado do campo/parâmetro de construtor. |
 
 ## Onde se aplica
 
@@ -124,8 +124,6 @@ public class CategoryInsertedCustomSetterDTO {
     public void changeUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
 ```
-
-O sample também usa `CategoryInsertedClassSetterIndexDTO`, onde `id` é ignorado e os demais campos usam índices sequenciais `1..3`.
 
 ## Regras e limitações
 
