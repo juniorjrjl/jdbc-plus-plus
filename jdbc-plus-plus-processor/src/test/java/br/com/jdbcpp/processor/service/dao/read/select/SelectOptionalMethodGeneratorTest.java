@@ -91,6 +91,7 @@ class SelectOptionalMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUser()
                     throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
@@ -142,6 +143,7 @@ class SelectOptionalMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUserById(
                     final long id) throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users WHERE id = :id:";
@@ -185,6 +187,7 @@ class SelectOptionalMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Optional<java.lang.String> findOptionalName() throws java.sql.SQLException {
                   final var statement = "SELECT name FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -222,6 +225,7 @@ class SelectOptionalMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUser() {
                   final var statement = "SELECT id FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -263,6 +267,7 @@ class SelectOptionalMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUser()
                     throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
@@ -301,6 +306,7 @@ class SelectOptionalMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Optional<com.example.SelectOptionalMethodGeneratorTest.User> selectOptionalUser()
                     throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();

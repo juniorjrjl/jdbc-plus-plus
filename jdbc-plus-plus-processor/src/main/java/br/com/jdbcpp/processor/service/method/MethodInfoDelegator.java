@@ -107,9 +107,9 @@ public class MethodInfoDelegator {
         if (nonNull(command)){
             methodInfo = buildWriteMethod(builder, method, command, fullColumnMap);
         } else {
+            methodValidator.validateReadReturn(method);
             final var packException = typeUtil.getTypeMirrorFromClass(query::packException);
             methodInfo = readMethodInfoFactory.create(builder, method, query, packException);
-            methodValidator.validateReadReturn(method);
         }
 
         customizationValidator.validateFullColumnMap(

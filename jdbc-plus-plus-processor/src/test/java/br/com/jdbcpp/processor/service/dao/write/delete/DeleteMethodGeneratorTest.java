@@ -80,6 +80,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void deleteUser() throws java.sql.SQLException {
                   final var statement = "DELETE FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -115,6 +116,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public int deleteUserRowsAffected(final long id) throws java.sql.SQLException {
                   final var statement = "DELETE FROM users WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -152,6 +154,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object deleteUserReturningKey(final long id) throws java.sql.SQLException {
                   final var statement = "DELETE FROM users WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -197,6 +200,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public long deleteUserGeneratedKey(final long id) throws java.sql.SQLException {
                   final var statement = "DELETE FROM users WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -242,6 +246,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Long deleteUserRowsAffectedBoxed(final long id) throws java.sql.SQLException {
                   final var statement = "DELETE FROM users WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -281,6 +286,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object deleteUserWithResultSetMap(final long id) throws java.sql.SQLException {
                   final var statement = "DELETE FROM users WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -325,6 +331,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void deleteUserWithCustomException(final long id) {
                   final var statement = "DELETE FROM users WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -360,6 +367,7 @@ class DeleteMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void deleteUser() throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();
                   final var stmt = buildDelete(conn))

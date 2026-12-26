@@ -100,6 +100,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsers() throws
                     java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
@@ -154,6 +155,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsersById(
                     final long id) throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users WHERE id = :id:";
@@ -199,6 +201,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.Set<com.example.SelectCollectionMethodGeneratorTest.User> setUsers() throws
                     java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
@@ -241,6 +244,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> linkedUsers() throws
                     java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
@@ -284,6 +288,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<java.lang.String> listNames() throws java.sql.SQLException {
                   final var statement = "SELECT name FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -324,6 +329,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsers() {
                   final var statement = "SELECT id FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -367,6 +373,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsers() throws
                     java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
@@ -417,6 +424,7 @@ class SelectCollectionMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.util.List<com.example.SelectCollectionMethodGeneratorTest.User> listUsersById(
                     final long id) throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();

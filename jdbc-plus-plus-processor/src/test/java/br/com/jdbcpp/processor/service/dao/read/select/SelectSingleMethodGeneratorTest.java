@@ -96,6 +96,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -147,6 +148,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUserById(final long id) throws
                     java.sql.SQLException {
                   final var statement = "SELECT id FROM users WHERE id = :id:";
@@ -190,6 +192,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUser() {
                   final var statement = "SELECT id FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -231,6 +234,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -277,6 +281,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
                   final var statement = "SELECT id FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -315,6 +320,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.String findNameById() throws java.sql.SQLException {
                   final var statement = "SELECT name FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -353,6 +359,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public int countUsers() throws java.sql.SQLException {
                   final var statement = "SELECT COUNT(*) FROM users";
                   try(final var conn = dataSource.getConnection();
@@ -391,6 +398,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();
                   final var stmt = buildUser(conn))
@@ -442,6 +450,7 @@ class SelectSingleMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public com.example.SelectSingleMethodGeneratorTest.User selectUserById(final long id) throws
                     java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();

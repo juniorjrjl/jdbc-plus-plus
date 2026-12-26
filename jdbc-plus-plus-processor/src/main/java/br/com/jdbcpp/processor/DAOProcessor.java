@@ -30,8 +30,8 @@ public class DAOProcessor extends AbstractProcessor {
         } catch (final ReadDAOFacadeException e){
             return false;
         } catch (final JDBCPlusPlusProcessorException e){
-            messager.printWarning(e.getMessage(), e.getElement());
-        }catch (IOException ex){
+            messager.printError(e.getMessage(), e.getElement());
+        }catch (final IOException ex){
             messager.printError(ex.getMessage());
         }
         return true;

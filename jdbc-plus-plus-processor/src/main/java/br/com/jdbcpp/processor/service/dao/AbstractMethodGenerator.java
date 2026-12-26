@@ -3,6 +3,7 @@ package br.com.jdbcpp.processor.service.dao;
 import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
 import com.palantir.javapoet.AnnotationSpec;
+import com.palantir.javapoet.ClassName;
 import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.ParameterSpec;
 import com.palantir.javapoet.TypeName;
@@ -32,6 +33,7 @@ public abstract class AbstractMethodGenerator<T extends MethodInfo> implements M
     protected MethodSpec.Builder buildMethodSignature(final T methodInfo,
                                                       final TypeName receivedException) {
         final var methodBuilder = MethodSpec.methodBuilder(methodInfo.getName())
+                .addAnnotation(AnnotationSpec.builder(ClassName.get("", "Override")).build())
                 .addModifiers(PUBLIC)
                 .returns(returnType(methodInfo));
 

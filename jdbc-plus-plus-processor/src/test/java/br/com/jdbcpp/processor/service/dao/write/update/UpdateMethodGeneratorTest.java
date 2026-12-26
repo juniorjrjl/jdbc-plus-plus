@@ -90,6 +90,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void updateUser(final java.lang.String name, final long id) throws java.sql.SQLException {
                   final var statement = "UPDATE users SET name = ? WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -125,6 +126,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public int updateAllRowsAffected() throws java.sql.SQLException {
                   final var statement = "UPDATE users SET active = false";
                   try(final var conn = dataSource.getConnection();
@@ -167,6 +169,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Long updateUserRowsAffected(final java.lang.String name, final long id) throws
                     java.sql.SQLException {
                   final var statement = "UPDATE users SET name = ? WHERE id = ?";
@@ -213,6 +216,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public long updateUserReturningKey(final java.lang.String name, final long id) throws
                     java.sql.SQLException {
                   final var statement = "UPDATE users SET name = ? WHERE id = ?";
@@ -267,6 +271,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object updateUserWithCustomReturnType(final java.lang.String name, final long id)
                     throws java.sql.SQLException {
                   final var statement = "UPDATE users SET name = ? WHERE id = ?";
@@ -321,6 +326,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void updateUser(final java.lang.String name, final long id) {
                   final var statement = "UPDATE users SET name = ? WHERE id = ?";
                   try (final var conn = dataSource.getConnection();
@@ -356,6 +362,7 @@ class UpdateMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public int updateAllRowsAffected() throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();
                   final var stmt = buildUpdateAll(conn))

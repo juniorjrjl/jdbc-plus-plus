@@ -87,6 +87,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void insertUser(final java.lang.String name) throws java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
                   try (final var conn = dataSource.getConnection();
@@ -126,6 +127,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public long insertUserReturningKey(final java.lang.String name) throws java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
                   try (final var conn = dataSource.getConnection();
@@ -173,6 +175,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public int insertUserRowsAffected(final java.lang.String name) throws java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
                   try (final var conn = dataSource.getConnection();
@@ -212,6 +215,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object insertUserWithCustomReturnType(final java.lang.String name) throws
                     java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
@@ -260,6 +264,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object insertUserWithCustomReturnTypeLong(final java.lang.String name) throws
                     java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
@@ -309,6 +314,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object insertUserWithResultSetMap(final java.lang.String name) throws
                     java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
@@ -357,6 +363,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public java.lang.Object insertUserFullMap(final java.lang.String name) throws
                     java.sql.SQLException {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
@@ -404,6 +411,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void insertUser(final java.lang.String name) {
                   final var statement = "INSERT INTO users (name) VALUES (?)";
                   try (final var conn = dataSource.getConnection();
@@ -440,6 +448,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public void insertUser(final java.lang.String name) throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();
                   final var stmt = buildInsert(name, conn))
@@ -476,6 +485,7 @@ class InsertMethodGeneratorTest {
                 .build();
 
         assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
                 public long insertUserReturningKey(final java.lang.String name) throws java.sql.SQLException {
                   try (final var conn = dataSource.getConnection();
                   final var stmt = buildInsertReturningKey(name, conn))
