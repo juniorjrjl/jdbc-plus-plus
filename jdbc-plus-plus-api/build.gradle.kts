@@ -29,8 +29,10 @@ java {
 
 val projectUrl = providers.gradleProperty("projectUrl")
     .orElse("https://github.com/juniorjrjl/jdbc-plus-plus")
-val licenseName = providers.gradleProperty("projectLicenseName").orNull
-val licenseUrl = providers.gradleProperty("projectLicenseUrl").orNull
+val licenseName = providers.gradleProperty("projectLicenseName")
+    .orElse("Apache License, Version 2.0")
+val licenseUrl = providers.gradleProperty("projectLicenseUrl")
+    .orElse("https://www.apache.org/licenses/LICENSE-2.0.txt")
 val developerId = providers.gradleProperty("developerId").orNull
 val developerName = providers.gradleProperty("developerName").orNull
 val developerEmail = providers.gradleProperty("developerEmail").orNull
@@ -52,12 +54,10 @@ publishing {
                 name.set("JDBC++ API")
                 description.set("Public API contracts, annotations, and types for JDBC++")
                 url.set(projectUrl)
-                if (licenseName != null && licenseUrl != null) {
-                    licenses {
-                        license {
-                            name.set(licenseName)
-                            url.set(licenseUrl)
-                        }
+                licenses {
+                    license {
+                        name.set(licenseName)
+                        url.set(licenseUrl)
                     }
                 }
                 if (developerName != null) {
