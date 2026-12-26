@@ -1,6 +1,6 @@
 # Dynamic query
 
-English | [Português](../../pt-BR/features/dynamic-query.md)
+English | [Português - Brasil](../../pt-BR/features/dynamic-query.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

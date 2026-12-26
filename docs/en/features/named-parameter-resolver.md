@@ -1,6 +1,6 @@
 # Named parameter resolver
 
-English | [Português](../../pt-BR/features/named-parameter-resolver.md)
+English | [Português - Brasil](../../pt-BR/features/named-parameter-resolver.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

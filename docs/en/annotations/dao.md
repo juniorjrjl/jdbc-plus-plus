@@ -1,6 +1,6 @@
 # `@DAO`
 
-English | [Português](../../pt-BR/annotations/dao.md)
+English | [Português - Brasil](../../pt-BR/annotations/dao.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 
@@ -33,8 +33,6 @@ A DAO must declare at least one method annotated with `@Query` or `@Command`. Th
 
 An interface needs no `DataSource` field or constructor. The generated implementation has:
 
-- a `private final javax.sql.DataSource dataSource` field;
-- a public constructor `public <DaoSimpleName>Impl(DataSource dataSource)`;
 - one implementation method for each `@Query` or `@Command` method.
 
 ```java
@@ -47,9 +45,9 @@ public interface InsertCategoryDAO {
 
 ### Abstract class DAO
 
-An abstract class is accepted only when it:
+A class is accepted only when it:
 
-1. is declared `abstract`;
+1. is declared as `abstract`;
 2. contains a `protected final` field whose type is exactly `javax.sql.DataSource` (the field name is not prescribed);
 3. contains a `public` or `protected` constructor with a `DataSource` parameter.
 

@@ -1,6 +1,6 @@
 # `@FullColumnMap`
 
-English | [Português](../../pt-BR/annotations/full-column-map.md)
+English | [Português - Brasil](../../pt-BR/annotations/full-column-map.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

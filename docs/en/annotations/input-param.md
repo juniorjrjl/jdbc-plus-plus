@@ -1,6 +1,6 @@
 # `@InputParam`
 
-English | [Português](../../pt-BR/annotations/input-param.md)
+English | [Português - Brasil](../../pt-BR/annotations/input-param.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

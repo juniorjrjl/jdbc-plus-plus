@@ -1,6 +1,6 @@
 # `@PropStrategy`
 
-English | [Português](../../pt-BR/annotations/prop-strategy.md)
+English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 
@@ -124,8 +124,6 @@ public class CategoryInsertedCustomSetterDTO {
     public void changeUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
 ```
-
-The sample also uses `CategoryInsertedClassSetterIndexDTO`, where `id` is ignored and the remaining fields use sequential indexes `1..3`.
 
 ## Rules and limitations
 
