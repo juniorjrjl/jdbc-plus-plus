@@ -6,7 +6,7 @@
 
 ## Finalidade
 
-`br.com.jdbcpp.api.DAO` marca uma interface ou classe abstrata cuja implementação é gerada pelo processador de anotações.
+`br.com.jdbcpp.api.DAO` marca uma interface ou classe abstrata cuja implementação é gerada pelo annotation processor.
 
 - `@Retention(SOURCE)`
 - `@Target(TYPE)`
@@ -33,8 +33,6 @@ Um DAO deve declarar pelo menos um método anotado com `@Query` ou `@Command`. O
 
 Uma interface não precisa de campo ou construtor de `DataSource`. A implementação gerada possui:
 
-- um campo `private final javax.sql.DataSource dataSource`;
-- um construtor público `public <NomeSimplesDoDao>Impl(DataSource dataSource)`;
 - um método de implementação para cada método `@Query` ou `@Command`.
 
 ```java
@@ -47,9 +45,9 @@ public interface InsertCategoryDAO {
 
 ### DAO como classe abstrata
 
-Uma classe abstrata é aceita somente quando:
+Uma classe é aceita somente quando:
 
-1. é declarada `abstract`;
+1. é declarada como `abstract`;
 2. contém um campo `protected final` cujo tipo seja exatamente `javax.sql.DataSource` (o nome do campo não é fixo);
 3. contém um construtor `public` ou `protected` com um parâmetro `DataSource`.
 

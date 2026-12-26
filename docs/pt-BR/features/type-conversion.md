@@ -1,6 +1,6 @@
 # Conversão de tipos
 
-[English](../../en/features/type-conversion.md) | Português
+[English](../../en/features/type-conversion.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -12,43 +12,43 @@ O JDBC++ usa tipos Java e `br.com.jdbcpp.api.JDBCITypeConverterEnum` para seleci
 
 `br.com.jdbcpp.api.JDBCITypeConverterEnum` é um enum público. Cada constante possui uma string de tipo anulável disponível via `String getType()`; `NONE.getType()` retorna `null`.
 
-| Constante do enum | Valor de `getType()` |
-| --- | --- |
-| `NONE` | `null` |
-| `INT` | `"int"` |
-| `LONG` | `"long"` |
-| `DOUBLE` | `"double"` |
-| `FLOAT` | `"float"` |
-| `BOOLEAN` | `"boolean"` |
-| `SHORT` | `"short"` |
-| `BYTE` | `"byte"` |
-| `STRING` | `"java.lang.String"` |
-| `BIG_DECIMAL` | `"java.math.BigDecimal"` |
-| `DATE` | `"java.sql.Date"` |
-| `TIME` | `"java.sql.Time"` |
-| `TIMESTAMP` | `"java.sql.Timestamp"` |
-| `BYTES` | `"byte[]"` |
+| Constante do enum | Valor de `getType()`     |
+|-------------------|--------------------------|
+| `NONE`            | `null`                   |
+| `INT`             | `"int"`                  |
+| `LONG`            | `"long"`                 |
+| `DOUBLE`          | `"double"`               |
+| `FLOAT`           | `"float"`                |
+| `BOOLEAN`         | `"boolean"`              |
+| `SHORT`           | `"short"`                |
+| `BYTE`            | `"byte"`                 |
+| `STRING`          | `"java.lang.String"`     |
+| `BIG_DECIMAL`     | `"java.math.BigDecimal"` |
+| `DATE`            | `"java.sql.Date"`        |
+| `TIME`            | `"java.sql.Time"`        |
+| `TIMESTAMP`       | `"java.sql.Timestamp"`   |
+| `BYTES`           | `"byte[]"`               |
 
 ## Vinculação de entrada interna (setters de `PreparedStatement`)
 
 A vinculação de entrada gerada escolhe um setter pela string exata do tipo Java da expressão vinculada. A vinculação cobre parâmetros simples de método, propriedades de DTO e resultados de extração de enum.
 
-| Tipo exato | Setter gerado |
-| --- | --- |
-| `int` | `setInt(index, value)` |
-| `long` | `setLong(index, value)` |
-| `double` | `setDouble(index, value)` |
-| `float` | `setFloat(index, value)` |
-| `boolean` | `setBoolean(index, value)` |
-| `short` | `setShort(index, value)` |
-| `byte` | `setByte(index, value)` |
-| `java.lang.String` | `setString(index, value)` |
+| Tipo exato             | Setter gerado                 |
+|------------------------|-------------------------------|
+| `int`                  | `setInt(index, value)`        |
+| `long`                 | `setLong(index, value)`       |
+| `double`               | `setDouble(index, value)`     |
+| `float`                | `setFloat(index, value)`      |
+| `boolean`              | `setBoolean(index, value)`    |
+| `short`                | `setShort(index, value)`      |
+| `byte`                 | `setByte(index, value)`       |
+| `java.lang.String`     | `setString(index, value)`     |
 | `java.math.BigDecimal` | `setBigDecimal(index, value)` |
-| `java.sql.Date` | `setDate(index, value)` |
-| `java.sql.Time` | `setTime(index, value)` |
-| `java.sql.Timestamp` | `setTimestamp(index, value)` |
-| `byte[]` | `setBytes(index, value)` |
-| Qualquer outro | `setObject(index, value)` |
+| `java.sql.Date`        | `setDate(index, value)`       |
+| `java.sql.Time`        | `setTime(index, value)`       |
+| `java.sql.Timestamp`   | `setTimestamp(index, value)`  |
+| `byte[]`               | `setBytes(index, value)`      |
+| Qualquer outro         | `setObject(index, value)`     |
 
 Notadamente, wrappers boxed como `Integer`, `Long`, `Double`, `Boolean` e arrays `byte[]` são distintos dos primitivos quando listados, e todos caem em `setObject` exceto `String`, `BigDecimal`, `sql.Date`, `sql.Time`, `sql.Timestamp` e `byte[]`. Tipos como `UUID`, `OffsetDateTime`, `LocalDate` e primitivos boxed usam `setObject`; o suporte do driver determina a persistência.
 
@@ -70,22 +70,22 @@ Leitores gerados escolhem um getter pelo tipo Java declarado do campo, parâmetr
 
 Defina [`@PropStrategy(typeCustomize = ...)`](../annotations/prop-strategy.md) em um campo de resultado ou parâmetro de construtor para selecionar o getter pela string de tipo do `JDBCITypeConverterEnum` em vez do tipo declarado. Aplica-se tanto ao mapeamento setter quanto ao mapeamento por construtor; `NONE` mantém a seleção pelo tipo declarado. Se a string de tipo selecionada não for uma das strings exatas da tabela, o getter recai em `getObject(column, DeclaredType.class)`.
 
-| Tipo declarado | Getter gerado |
-| --- | --- |
-| `int`, `java.lang.Integer` | `getInt(column)` |
-| `long`, `java.lang.Long` | `getLong(column)` |
-| `double`, `java.lang.Double` | `getDouble(column)` |
-| `float`, `java.lang.Float` | `getFloat(column)` |
-| `boolean`, `java.lang.Boolean` | `getBoolean(column)` |
-| `short`, `java.lang.Short` | `getShort(column)` |
-| `byte`, `java.lang.Byte` | `getByte(column)` |
-| `java.lang.String` | `getString(column)` |
-| `java.math.BigDecimal` | `getBigDecimal(column)` |
-| `java.sql.Date` | `getDate(column)` |
-| `java.sql.Time` | `getTime(column)` |
-| `java.sql.Timestamp` | `getTimestamp(column)` |
-| `byte[]` | `getBytes(column)` |
-| Qualquer outro | `getObject(column, Type.class)` |
+| Tipo declarado                 | Getter gerado                   |
+|--------------------------------|---------------------------------|
+| `int`, `java.lang.Integer`     | `getInt(column)`                |
+| `long`, `java.lang.Long`       | `getLong(column)`               |
+| `double`, `java.lang.Double`   | `getDouble(column)`             |
+| `float`, `java.lang.Float`     | `getFloat(column)`              |
+| `boolean`, `java.lang.Boolean` | `getBoolean(column)`            |
+| `short`, `java.lang.Short`     | `getShort(column)`              |
+| `byte`, `java.lang.Byte`       | `getByte(column)`               |
+| `java.lang.String`             | `getString(column)`             |
+| `java.math.BigDecimal`         | `getBigDecimal(column)`         |
+| `java.sql.Date`                | `getDate(column)`               |
+| `java.sql.Time`                | `getTime(column)`               |
+| `java.sql.Timestamp`           | `getTimestamp(column)`          |
+| `byte[]`                       | `getBytes(column)`              |
+| Qualquer outro                 | `getObject(column, Type.class)` |
 
 ### Ressalva de nulo em tipos boxed
 
@@ -93,11 +93,11 @@ Wrappers numéricos/booleanos boxed usam os getters primitivos `getInt`/`getLong
 
 ## Onde `typeCustomize` se aplica
 
-| Local | Estado |
-| --- | --- |
-| `@Command.typeCustomize` | Passado para a leitura de chave gerada em retornos diretos de chave gerada de métodos de escrita. Seleciona o getter pela string de tipo de `JDBCITypeConverterEnum` em vez do tipo de retorno do método. Quando `@FullColumnMap` ou `@ResultSetMap` está presente, o mapeador personalizado trata a chave e `typeCustomize` é ignorado. Apenas INSERT prepara colunas de chave gerada. Não exercitado pelos testes do sample. |
-| `@PropStrategy.typeCustomize` | Seleciona o getter `ResultSet` pela string de tipo do enum em vez do tipo declarado do campo/parâmetro tanto no mapeamento setter quanto no mapeamento por construtor. O resultado do getter selecionado deve ser atribuível ao parâmetro do setter ou do construtor. Ignorado por `@FullColumnMap`; segmentos personalizados de `@ColumnMapRange` usam seu mapeador. |
-| `@InputParam.typeCustomize` | Seleciona o setter `PreparedStatement` pela string de tipo do enum em vez do tipo Java da expressão vinculada para parâmetros simples e propriedades de DTO. Para enums, um `typeCustomize` explícito tem precedência sobre o tipo de retorno de `enumMethodValue`. O setter selecionado deve aceitar o tipo da expressão vinculada. Não é aplicado quando um `statementFactory` fornece a vinculação de entrada. |
+| Local                         | Estado                                                                                                                                                                                                                                                                                                                                                                                                                         |
+|-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `@Command.typeCustomize`      | Passado para a leitura de chave gerada em retornos diretos de chave gerada de métodos de escrita. Seleciona o getter pela string de tipo de `JDBCITypeConverterEnum` em vez do tipo de retorno do método. Quando `@FullColumnMap` ou `@ResultSetMap` está presente, o mapeador personalizado trata a chave e `typeCustomize` é ignorado. Apenas INSERT prepara colunas de chave gerada. Não exercitado pelos testes do sample. |
+| `@PropStrategy.typeCustomize` | Seleciona o getter `ResultSet` pela string de tipo do enum em vez do tipo declarado do campo/parâmetro tanto no mapeamento setter quanto no mapeamento por construtor. O resultado do getter selecionado deve ser atribuível ao parâmetro do setter ou do construtor. Ignorado por `@FullColumnMap`; segmentos personalizados de `@ColumnMapRange` usam seu mapeador.                                                          |
+| `@InputParam.typeCustomize`   | Seleciona o setter `PreparedStatement` pela string de tipo do enum em vez do tipo Java da expressão vinculada para parâmetros simples e propriedades de DTO. Para enums, um `typeCustomize` explícito tem precedência sobre o tipo de retorno de `enumMethodValue`. O setter selecionado deve aceitar o tipo da expressão vinculada. Não é aplicado quando um `statementFactory` fornece a vinculação de entrada.              |
 
 Para conversões de saída não listadas acima, use o fallback interno ou um mapeador personalizado como [`@FullColumnMap`](../annotations/full-column-map.md) / [`@ColumnMapRange`](../annotations/column-map-range.md). Para vinculação de entrada personalizada use [`@InputMap`](../annotations/input-map.md) / [`@InputMapRange`](../annotations/input-map.md).
 

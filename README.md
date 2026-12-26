@@ -1,18 +1,25 @@
-# Getting Started (under construction)
+# JDBC ++
 
-English | [Português](README.pt-BR.md)
+English | [Português - Brasil](README.pt-BR.md)
+
+## What is JDBC ++
+
+JDBC ++ is a Java library that uses an [annotation processor](https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html#annotation-processing) to generate Java code using JDBC, with the goal of simplifying the creation of the interface between the Java project and the database. Project highlights include:
+ * The generated code is based on the JDBC contract (`java.sql` package), so the library is agnostic to the implementation;
+ * The ability to customize parts of methods to use features of the implementation used in your project without violating the library's principle of generating implementation-independent code;
+ * Generation of plain JDBC code, with no use of reflection when executing database operations.
 
 This guide shows the minimum setup required to declare and use a JDBC++ DAO.
 
 ## Requirements
 
 - Java 21.
-- A JDBC `DataSource` and a compatible JDBC driver available at runtime.
-- Annotation processing enabled in the build tool.
+- A JDBC implementation imported into the project according to the chosen database.
+- Annotation Processor enabled in the build tool.
 
 ## Dependencies
 
-The modules are identified by the group `br.com.jdbcpp` and version `1.0.0`. Add the API as a regular dependency and the processor to the annotation processor path.
+The modules are identified by the group `br.com.jdbcpp`. Add the API as a regular dependency and the processor to the annotation processor path.
 
 Gradle (Kotlin DSL):
 
@@ -23,20 +30,39 @@ dependencies {
 }
 ```
 
-This repository does not currently configure `maven-publish`, so the coordinates above require artifacts published/installed by your environment. When consuming the modules from a checkout of this multi-module project, use the project dependencies instead:
+Gradle (Groovy DSL):
 
-```kotlin
+```groovy
 dependencies {
-    implementation(project(":jdbc-plus-plus-api"))
-    annotationProcessor(project(":jdbc-plus-plus-processor"))
+    implementation 'br.com.jdbcpp:jdbc-plus-plus-api:1.0.0'
+    annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:1.0.0'
 }
 ```
 
-For Maven, add `jdbc-plus-plus-api` as a dependency and `jdbc-plus-plus-processor` to `maven-compiler-plugin`'s `annotationProcessorPaths`.
+Maven:
+
+```xml
+<dependencies>
+    <dependency>
+        <groupId>br.com.jdbcpp</groupId>
+        <artifactId>jdbc-plus-plus-api</artifactId>
+        <version>1.0.0</version>
+    </dependency>
+
+    <dependency>
+        <groupId>br.com.jdbcpp</groupId>
+        <artifactId>jdbc-plus-plus-processor</artifactId>
+        <version>1.0.0</version>
+        <scope>provided</scope>
+    </dependency>
+</dependencies>
+```
+
+For Maven, add `jdbc-plus-plus-api` as a dependency and `jdbc-plus-plus-processor` to the `maven-compiler-plugin`'s `annotationProcessorPaths`.
 
 ## Minimal DAO
 
-Declare the result type and an interface annotated with `@DAO`:
+To get started, create an interface annotated with `@DAO` and define read (`@Query`) or write (`@Command`) methods:
 
 ```java
 import br.com.jdbcpp.api.DAO;
@@ -53,34 +79,38 @@ record Category(long id, String name) {}
 @DAO
 public interface CategoryDao {
 
-    @Command(
-            value = "INSERT INTO categories (name) VALUES (:name:)",
-            returnedDataNameOrIndex = "id"
-    )
+    @Command(value = "INSERT INTO categories (name) VALUES (:name:)",
+            returnedDataNameOrIndex = "id")
     long insert(String name) throws SQLException;
 
-    @Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+    @Query(value = """
+            SELECT id,
+                   name
+              FROM categories
+             WHERE id = :id:
+            """)
     Optional<Category> findById(long id) throws SQLException;
 
-    @Query(value = "SELECT id, name FROM categories ORDER BY id")
+    @Query(value = """
+            SELECT id,
+                   name
+              FROM categories
+             ORDER BY id
+            """)
     List<Category> findAll() throws SQLException;
 
-    @Command(
-            value = "UPDATE categories SET name = :name: WHERE id = :id:",
+    @Command(value = "UPDATE categories SET name = :name: WHERE id = :id:",
             commandType = CommandType.UPDATE,
-            returnRowsAffected = true
-    )
+            returnRowsAffected = true)
     int update(long id, String name) throws SQLException;
 
-    @Command(
-            value = "DELETE FROM categories WHERE id = :id:",
-            commandType = CommandType.DELETE
-    )
+    @Command(value = "DELETE FROM categories WHERE id = :id:",
+            commandType = CommandType.DELETE)
     void delete(long id) throws SQLException;
 }
 ```
 
-The table used by the examples must exist in the target database with columns `id` and `name`. The record's constructor parameters map to result columns `1` and `2`, in order, so the `SELECT` column order must match the record component order.
+Assume a compatible table exists in your database for the statements defined above. The generated code uses the input and output parameters defined in the methods to generate an implementation that satisfies the declared contract. Note that for read methods, the column order in the `SELECT` statement is the order used to pass values to the constructor.
 
 ## Generated DAO usage
 
@@ -89,8 +119,10 @@ The processor generates a public class named `<DaoSimpleName>Impl` in the same p
 ```java
 import br.com.jdbcpp.dao.CategoryDao;
 import br.com.jdbcpp.dao.CategoryDaoImpl;
+import javax.sql.DataSource;
 
-DataSource dataSource = // your configured DataSource
+DataSource dataSource = // provide an implementation of `javax.sql.DataSource`
+// generated classes have the `Impl` suffix and a constructor that expects the DataSource
 CategoryDao categoryDao = new CategoryDaoImpl(dataSource);
 
 long id = categoryDao.insert("Food");
@@ -102,10 +134,9 @@ categoryDao.delete(id);
 
 Generated methods acquire and close the JDBC connection, statement, and result set. You only provide the `DataSource` and the target database connection configuration.
 
-## Required setup details
+## Abstract classes
 
-- Keep `annotationProcessor(project(":jdbc-plus-plus-processor"))` or the equivalent processor artifact on the annotation processor path. No generated files are edited manually.
-- `@DAO` accepts interfaces and abstract classes. An abstract class must also declare a `protected final DataSource` field and a `public` or `protected` constructor with a `DataSource` parameter. The generated subclass extends the abstract class and forwards its constructor parameters. For example:
+You can also work with abstract classes; in that case, you must provide a constructor that expects a `DataSource` and declare a `protected` `dataSource` field.
 
 ```java
 @DAO
@@ -117,14 +148,15 @@ public abstract class CategoryDao {
         this.dataSource = dataSource;
     }
 
-    @Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+    @Query(value = """
+            SELECT id,
+                   name
+              FROM categories
+             WHERE id = :id:""")
     public abstract Optional<Category> findById(long id) throws SQLException;
 }
 ```
 
 Instantiate it as `new CategoryDaoImpl(dataSource)`.
-
-- SQL named parameters use `:name:` for one value and `:name++:` for a collection or array expanded to a parenthesized list of placeholders. Method parameters are bound to these names, and DTO properties are mapped with `@InputParam` when customization is needed.
-- By default a `@Query` method throwing `SQLException` declares the same exception. Use `packException` to wrap `SQLException` in a custom runtime exception, or `statementFactory` when SQL and binding must be built manually.
 
 Full annotation and feature documentation is available in [docs/README.md](docs/README.md).

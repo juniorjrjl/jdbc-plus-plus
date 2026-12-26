@@ -1,6 +1,6 @@
 # `@Query`
 
-English | [Português](../../pt-BR/annotations/query.md)
+English | [Português - Brasil](../../pt-BR/annotations/query.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 
@@ -30,7 +30,7 @@ The generated implementation obtains a `Connection` from the DAO's `DataSource`,
 
 ### `statementFactory`
 
-The referenced factory must be a concrete instance method declared in the DAO or a supertype. It must be `public` or `protected`, or package-private when declared in the same package as the DAO type; an interface can use a non-static `default` method. It receives exactly the annotated method parameters in order followed by a `java.sql.Connection` and returns `java.sql.PreparedStatement`. It may declare only `SQLException`, unchecked exceptions, or errors. See [Statement factory](../features/statement-factory.md) for full rules and examples.
+The referenced factory method must be a concrete instance method (abstract class) or default method (interface) declared in the DAO or a supertype. It must be `public` or `protected`, or package-private when declared in the same package as the DAO type; an interface can use a non-static `default` method. It receives exactly the annotated method parameters in order followed by a `java.sql.Connection` and returns `java.sql.PreparedStatement`. It may declare only `SQLException`, unchecked exceptions, or errors. See [Statement factory](../features/statement-factory.md) for full rules and examples.
 
 ### `packException`
 
@@ -67,7 +67,11 @@ Record result with named parameter:
 @DAO
 public interface SelectCategoryDAO {
     @Query(value = """
-            SELECT id, name, priority, created_at, updated_at
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
               FROM categories
              WHERE id = :id:
             """)
@@ -81,7 +85,11 @@ Class result populated by setters:
 @DAO
 public interface SelectCategoryGenerationDAO {
     @Query(value = """
-            SELECT id, name, priority, created_at, updated_at
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
               FROM categories
              WHERE name = :name:
             """)
@@ -122,7 +130,11 @@ Multi-value parameter:
 
 ```java
 @Query(value = """
-        SELECT id, name, priority, created_at, updated_at
+        SELECT id,
+               name,
+               priority,
+               created_at,
+               updated_at
           FROM categories
          WHERE id IN :ids++:
          ORDER BY id
@@ -134,7 +146,8 @@ DTO parameter and `@InputParam`:
 
 ```java
 @Query(value = """
-        SELECT id, name
+        SELECT id,
+               name
           FROM categories
          WHERE id = :id:
            AND name = :category_name:

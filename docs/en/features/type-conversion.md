@@ -1,6 +1,6 @@
 # Type conversion
 
-English | [Português](../../pt-BR/features/type-conversion.md)
+English | [Português - Brasil](../../pt-BR/features/type-conversion.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

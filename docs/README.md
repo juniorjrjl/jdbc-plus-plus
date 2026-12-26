@@ -1,6 +1,6 @@
 # JDBC++ Documentation
 
-English | [Português](README.pt-BR.md)
+English | [Português - Brasil](README.pt-BR.md)
 
 Documentation for the public API exposed by `jdbc-plus-plus-api` and the behavior implemented by `jdbc-plus-plus-processor`.
 

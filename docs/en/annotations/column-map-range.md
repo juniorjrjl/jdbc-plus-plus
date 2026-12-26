@@ -1,6 +1,6 @@
 # `@ColumnMapRange`
 
-English | [Português](../../pt-BR/annotations/column-map-range.md)
+English | [Português - Brasil](../../pt-BR/annotations/column-map-range.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

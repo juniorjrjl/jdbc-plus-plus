@@ -1,6 +1,6 @@
 # Statement factory
 
-English | [Português](../../pt-BR/features/statement-factory.md)
+English | [Português - Brasil](../../pt-BR/features/statement-factory.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

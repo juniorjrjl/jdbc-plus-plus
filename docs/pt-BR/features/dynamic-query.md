@@ -1,6 +1,6 @@
 # Consulta dinâmica
 
-[English](../../en/features/dynamic-query.md) | Português
+[English](../../en/features/dynamic-query.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -28,9 +28,9 @@ Callback pertencente ao consumidor que vincula parâmetros no prepared statement
 
 Snapshot imutável retornado por `build()`:
 
-| Método | Comportamento |
-| --- | --- |
-| `String sql()` | Retorna o SQL resolvido com placeholders JDBC `?`. |
+| Método                                                                    | Comportamento                                                                                                                                                                                             |
+|---------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `String sql()`                                                            | Retorna o SQL resolvido com placeholders JDBC `?`.                                                                                                                                                        |
 | `PreparedStatement bind(PreparedStatement statement) throws SQLException` | Rejeita `null` com `NullPointerException` (`"statement"`), invoca todos os binders dos fragmentos incluídos em ordem no mesmo statement e retorna o mesmo statement. Não fecha nem substitui o statement. |
 
 O snapshot copia o SQL resolvido e a lista de binders incluídos. Alterações posteriores em `DynamicQuery` ou reavaliação de condições `BooleanSupplier` não alteram um `BuiltQuery` existente. Chamar `bind` mais de uma vez reenvoca todos os binders em cada statement fornecido.
@@ -50,15 +50,15 @@ O fragmento de `create` **não tem tamanho multi-valor** configurado. Como `buil
 
 Todos os métodos de registro alteram e retornam a mesma instância `DynamicQuery`. Fragmentos são concatenados na ordem de registro sem separadores inseridos automaticamente; inclua espaços/quebras de linha nas strings SQL.
 
-| Grupo de métodos | Comportamento |
-| --- | --- |
-| `append(String sql)` | Adiciona fragmento SQL incondicional sem binder e sem tamanho multi-valor. SQL `null` lança `NullPointerException` (`"sql"`). |
-| `append(String sql, @Nullable StatementBinder binder)` | Fragmento incondicional com binder opcional; binder `null` significa nenhum callback de vinculação. |
-| `append(String sql, int multiValueSize)` | Fragmento incondicional com tamanho usado para todo marcador `:name++:` no fragmento. Tamanho negativo lança `IllegalArgumentException("Multi-value size must be non-negative: ...")` imediatamente. |
-| `append(String sql, int multiValueSize, @Nullable StatementBinder binder)` | O mesmo com binder opcional. |
-| `when(boolean condition, String sql)` / `when(boolean condition, String sql, @Nullable StatementBinder binder)` / `when(boolean condition, String sql, int multiValueSize)` / `when(boolean condition, String sql, int multiValueSize, @Nullable StatementBinder binder)` | Registra fragmento incluído somente quando `condition` for `true` em tempo de `build()`. |
-| `when(BooleanSupplier condition, ...)` com as mesmas formas `(sql)`, `(sql, binder)`, `(sql, multiValueSize)`, `(sql, multiValueSize, binder)` | A condição é avaliada em cada chamada `build()`. Condição `null` lança `NullPointerException` (`"condition"`); tamanho negativo lança `IllegalArgumentException` no registro. |
-| `whenNot(boolean condition, ...)` e `whenNot(BooleanSupplier condition, ...)` com as mesmas quatro formas `(sql)`, `(sql, binder)`, `(sql, multiValueSize)`, `(sql, multiValueSize, binder)` | Inclui o fragmento quando `condition` for `false` em tempo de build. `BooleanSupplier` `null` lança `NullPointerException` (`"condition"`). |
+| Grupo de métodos                                                                                                                                                                                                                                                          | Comportamento                                                                                                                                                                                        |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `append(String sql)`                                                                                                                                                                                                                                                      | Adiciona fragmento SQL incondicional sem binder e sem tamanho multi-valor. SQL `null` lança `NullPointerException` (`"sql"`).                                                                        |
+| `append(String sql, @Nullable StatementBinder binder)`                                                                                                                                                                                                                    | Fragmento incondicional com binder opcional; binder `null` significa nenhum callback de vinculação.                                                                                                  |
+| `append(String sql, int multiValueSize)`                                                                                                                                                                                                                                  | Fragmento incondicional com tamanho usado para todo marcador `:name++:` no fragmento. Tamanho negativo lança `IllegalArgumentException("Multi-value size must be non-negative: ...")` imediatamente. |
+| `append(String sql, int multiValueSize, @Nullable StatementBinder binder)`                                                                                                                                                                                                | O mesmo com binder opcional.                                                                                                                                                                         |
+| `when(boolean condition, String sql)` / `when(boolean condition, String sql, @Nullable StatementBinder binder)` / `when(boolean condition, String sql, int multiValueSize)` / `when(boolean condition, String sql, int multiValueSize, @Nullable StatementBinder binder)` | Registra fragmento incluído somente quando `condition` for `true` em tempo de `build()`.                                                                                                             |
+| `when(BooleanSupplier condition, ...)` com as mesmas formas `(sql)`, `(sql, binder)`, `(sql, multiValueSize)`, `(sql, multiValueSize, binder)`                                                                                                                            | A condição é avaliada em cada chamada `build()`. Condição `null` lança `NullPointerException` (`"condition"`); tamanho negativo lança `IllegalArgumentException` no registro.                        |
+| `whenNot(boolean condition, ...)` e `whenNot(BooleanSupplier condition, ...)` com as mesmas quatro formas `(sql)`, `(sql, binder)`, `(sql, multiValueSize)`, `(sql, multiValueSize, binder)`                                                                              | Inclui o fragmento quando `condition` for `false` em tempo de build. `BooleanSupplier` `null` lança `NullPointerException` (`"condition"`).                                                          |
 
 Todas as sobrecargas rejeitam SQL `null` e tamanhos multi-valor negativos. Condições e binders são armazenados até build/bind; condições executam durante `build()`.
 

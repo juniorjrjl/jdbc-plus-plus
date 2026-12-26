@@ -1,6 +1,6 @@
 # `@InputMap` e `@InputMapRange`
 
-[English](../../en/annotations/input-map.md) | Português
+[English](../../en/annotations/input-map.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -16,9 +16,9 @@
 
 ### `@InputMap`
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | obrigatório | Nome do método DAO que vincula todos os parâmetros do statement. |
+| Atributo | Tipo     | Padrão      | Efeito                                                           |
+|----------|----------|-------------|------------------------------------------------------------------|
+| `value`  | `String` | obrigatório | Nome do método DAO que vincula todos os parâmetros do statement. |
 
 Formato da chamada gerada:
 
@@ -30,11 +30,11 @@ O valor de retorno é ignorado. Todos os parâmetros do método DAO anotado são
 
 ### `@InputMapRange`
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | obrigatório | Nome do método DAO chamado no início do intervalo. |
-| `start` | `int` | obrigatório | Primeira posição inclusiva do parâmetro do statement interpretado, baseada em 1. |
-| `end` | `int` | obrigatório | Última posição inclusiva do parâmetro do statement interpretado; deve ser `>= start`. |
+| Atributo | Tipo     | Padrão      | Efeito                                                                                |
+|----------|----------|-------------|---------------------------------------------------------------------------------------|
+| `value`  | `String` | obrigatório | Nome do método DAO chamado no início do intervalo.                                    |
+| `start`  | `int`    | obrigatório | Primeira posição inclusiva do parâmetro do statement interpretado, baseada em 1.      |
+| `end`    | `int`    | obrigatório | Última posição inclusiva do parâmetro do statement interpretado; deve ser `>= start`. |
 
 Formato da chamada gerada em um intervalo que começa na posição `P`:
 
@@ -46,9 +46,9 @@ O argumento `int` final é a posição baseada em 1 (`P`) do início do interval
 
 ### `@InputMapRanges`
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `InputMapRange[]` | obrigatório | Contêiner de anotação repetível; use apenas implicitamente repetindo `@InputMapRange`. |
+| Atributo | Tipo              | Padrão      | Efeito                                                                                 |
+|----------|-------------------|-------------|----------------------------------------------------------------------------------------|
+| `value`  | `InputMapRange[]` | obrigatório | Contêiner de anotação repetível; use apenas implicitamente repetindo `@InputMapRange`. |
 
 ## Validação e comportamento de execução
 

@@ -1,6 +1,6 @@
 # `@InputParam`
 
-[English](../../en/annotations/input-param.md) | Português
+[English](../../en/annotations/input-param.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -15,13 +15,13 @@ Pode ser colocada em um parâmetro de método ou em um campo de uma classe/DTO/r
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | `""` | Nome de um método acessor público sem argumentos que retorna o valor da propriedade quando ela não segue o padrão de getter. Em branco, o processador descobre o acessor automaticamente. |
-| `ignore` | `boolean` | `false` | Exclui uma propriedade de classe/DTO do mapeamento de parâmetros SQL. Válido apenas em propriedades de classe; usar `ignore = true` em parâmetro simples direto do método é rejeitado no processamento. |
-| `statementField` | `String` | `""` | Sobrescreve o nome do parâmetro nomeado SQL para este parâmetro/propriedade. Em branco, o nome Java é convertido de camelCase para snake_case. |
-| `enumMethodValue` | `String` | `"toString"` | Para parâmetros/propriedades enum, o método sem argumentos invocado para obter o valor vinculado ao JDBC. O método deve existir no enum; seu tipo de retorno determina o setter JDBC. |
-| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Sobrescreve o setter `PreparedStatement` usado para vincular este parâmetro ou propriedade de classe. A string de tipo do enum seleciona o setter (por exemplo `LONG` gera `setLong`); para enums, um `typeCustomize` explícito tem precedência sobre o tipo de vinculação inferido de `enumMethodValue`. `NONE` mantém o tipo inferido. |
+| Atributo          | Tipo                     | Padrão       | Efeito                                                                                                                                                                                                                                                                                                                                   |
+|-------------------|--------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `value`           | `String`                 | `""`         | Nome de um método acessor público sem argumentos que retorna o valor da propriedade quando ela não segue o padrão de getter. Em branco, o processador descobre o acessor automaticamente.                                                                                                                                                |
+| `ignore`          | `boolean`                | `false`      | Exclui uma propriedade de classe/DTO do mapeamento de parâmetros SQL. Válido apenas em propriedades de classe; usar `ignore = true` em parâmetro simples direto do método é rejeitado no processamento.                                                                                                                                  |
+| `statementField`  | `String`                 | `""`         | Sobrescreve o nome do parâmetro nomeado SQL para este parâmetro/propriedade. Em branco, o nome Java é convertido de camelCase para snake_case.                                                                                                                                                                                           |
+| `enumMethodValue` | `String`                 | `"toString"` | Para parâmetros/propriedades enum, o método sem argumentos invocado para obter o valor vinculado ao JDBC. O método deve existir no enum; seu tipo de retorno determina o setter JDBC.                                                                                                                                                    |
+| `typeCustomize`   | `JDBCITypeConverterEnum` | `NONE`       | Sobrescreve o setter `PreparedStatement` usado para vincular este parâmetro ou propriedade de classe. A string de tipo do enum seleciona o setter (por exemplo `LONG` gera `setLong`); para enums, um `typeCustomize` explícito tem precedência sobre o tipo de vinculação inferido de `enumMethodValue`. `NONE` mantém o tipo inferido. |
 
 ### Resolução de acessor para propriedades de classe
 

@@ -15,11 +15,11 @@ A implementação gerada obtém uma `Connection` do `DataSource` do DAO, executa
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | `""` | Consulta SQL com parâmetros nomeados JDBC++. Mutuamente exclusivo com `statementFactory` não vazio. |
-| `statementFactory` | `String` | `""` | Nome de um método DAO que constrói e vincula o `PreparedStatement`. Mutuamente exclusivo com `value` não vazio. |
-| `packException` | `Class<? extends RuntimeException>` | `None.class` | Modo de tratamento de exceção. `None.class` significa que o método gerado declara e relança `SQLException`; qualquer outra classe deve estender `RuntimeException` e ter construtor que aceite `Throwable`. |
+| Atributo           | Tipo                                | Padrão       | Efeito                                                                                                                                                                                                      |
+|--------------------|-------------------------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `value`            | `String`                            | `""`         | Consulta SQL com parâmetros nomeados JDBC++. Mutuamente exclusivo com `statementFactory` não vazio.                                                                                                         |
+| `statementFactory` | `String`                            | `""`         | Nome de um método DAO que constrói e vincula o `PreparedStatement`. Mutuamente exclusivo com `value` não vazio.                                                                                             |
+| `packException`    | `Class<? extends RuntimeException>` | `None.class` | Modo de tratamento de exceção. `None.class` significa que o método gerado declara e relança `SQLException`; qualquer outra classe deve estender `RuntimeException` e ter construtor que aceite `Throwable`. |
 
 ### Parâmetros nomeados SQL
 
@@ -30,7 +30,7 @@ A implementação gerada obtém uma `Connection` do `DataSource` do DAO, executa
 
 ### `statementFactory`
 
-O método fábrica referenciado deve ser um método de instância concreto declarado no DAO ou em um supertipo. Deve ser `public` ou `protected`, ou package-private quando declarado no mesmo pacote do tipo DAO; uma interface pode usar um método `default` não estático. Ele recebe exatamente os parâmetros do método anotado, na ordem, seguidos por um `java.sql.Connection`, e retorna `java.sql.PreparedStatement`. Pode declarar apenas `SQLException`, exceções unchecked ou errors. Consulte [Fábrica de statement](../features/statement-factory.md) para regras completas e exemplos.
+O factory method referenciado deve ser um método de instância concreto (classe abstrata) ou default (interface) declarado no DAO ou em um supertipo. Deve ser `public` ou `protected`, ou package-private quando declarado no mesmo pacote do tipo DAO; uma interface pode usar um método `default` não estático. Ele recebe exatamente os parâmetros do método anotado, na ordem, seguidos por um `java.sql.Connection`, e retorna `java.sql.PreparedStatement`. Pode declarar apenas `SQLException`, exceções unchecked ou errors. Consulte [Statement factory](../features/statement-factory.md) para regras completas e exemplos.
 
 ### `packException`
 
@@ -67,7 +67,11 @@ Resultado record com parâmetro nomeado:
 @DAO
 public interface SelectCategoryDAO {
     @Query(value = """
-            SELECT id, name, priority, created_at, updated_at
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
               FROM categories
              WHERE id = :id:
             """)
@@ -81,7 +85,11 @@ Resultado classe populado por setters:
 @DAO
 public interface SelectCategoryGenerationDAO {
     @Query(value = """
-            SELECT id, name, priority, created_at, updated_at
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
               FROM categories
              WHERE name = :name:
             """)
@@ -122,7 +130,11 @@ Parâmetro multi-valor:
 
 ```java
 @Query(value = """
-        SELECT id, name, priority, created_at, updated_at
+        SELECT id,
+               name,
+               priority,
+               created_at,
+               updated_at
           FROM categories
          WHERE id IN :ids++:
          ORDER BY id
@@ -134,7 +146,8 @@ Parâmetro DTO e `@InputParam`:
 
 ```java
 @Query(value = """
-        SELECT id, name
+        SELECT id,
+               name
           FROM categories
          WHERE id = :id:
            AND name = :category_name:

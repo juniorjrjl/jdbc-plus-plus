@@ -1,6 +1,6 @@
 # `@ResultBuildStrategy`
 
-English | [Português](../../pt-BR/annotations/result-build-strategy.md)
+English | [Português - Brasil](../../pt-BR/annotations/result-build-strategy.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

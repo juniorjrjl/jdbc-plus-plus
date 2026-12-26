@@ -1,6 +1,6 @@
 # `@ResultSetMap`
 
-[English](../../en/annotations/result-set-map.md) | Português
+[English](../../en/annotations/result-set-map.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -13,9 +13,9 @@
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | obrigatório | Nome do método DAO invocado com o `ResultSet` de chaves geradas e a posição de coluna baseada em 1 (atualmente `1`). |
+| Atributo | Tipo     | Padrão      | Efeito                                                                                                               |
+|----------|----------|-------------|----------------------------------------------------------------------------------------------------------------------|
+| `value`  | `String` | obrigatório | Nome do método DAO invocado com o `ResultSet` de chaves geradas e a posição de coluna baseada em 1 (atualmente `1`). |
 
 ## Comportamento gerado real
 

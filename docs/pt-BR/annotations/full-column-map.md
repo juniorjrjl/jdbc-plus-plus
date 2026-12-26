@@ -1,6 +1,6 @@
 # `@FullColumnMap`
 
-[English](../../en/annotations/full-column-map.md) | Português
+[English](../../en/annotations/full-column-map.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -13,9 +13,9 @@
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | obrigatório | Nome de um método mapeador DAO que recebe um `java.sql.ResultSet` e retorna o valor mapeado. Nome vazio é rejeitado no processamento. |
+| Atributo | Tipo     | Padrão      | Efeito                                                                                                                                |
+|----------|----------|-------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `value`  | `String` | obrigatório | Nome de um método mapeador DAO que recebe um `java.sql.ResultSet` e retorna o valor mapeado. Nome vazio é rejeitado no processamento. |
 
 ## Regras aplicadas pelo processador
 

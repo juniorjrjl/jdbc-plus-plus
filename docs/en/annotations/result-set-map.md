@@ -1,6 +1,6 @@
 # `@ResultSetMap`
 
-English | [Português](../../pt-BR/annotations/result-set-map.md)
+English | [Português - Brasil](../../pt-BR/annotations/result-set-map.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 

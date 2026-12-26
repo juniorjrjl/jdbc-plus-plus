@@ -1,6 +1,6 @@
 # `@Command`
 
-English | [Português](../../pt-BR/annotations/command.md)
+English | [Português - Brasil](../../pt-BR/annotations/command.md)
 
 [Documentation index](../../README.md) · [Getting Started](../../../README.md)
 
@@ -21,7 +21,7 @@ The generated implementation obtains a `Connection` from the DAO's `DataSource`,
 | `statementFactory` | `String` | `""` | Name of a DAO method that builds and binds the `PreparedStatement`. Mutually exclusive with a non-blank `value`. Cannot be combined with `@InputMap` or `@InputMapRange`. |
 | `commandType` | `CommandType` | `INSERT` | Operation type: `INSERT`, `UPDATE`, or `DELETE`. |
 | `returnRowsAffected` | `boolean` | `false` | Return the number of affected rows. Requires return type `int`, `Integer`, `long`, or `Long`. |
-| `returnedDataNameOrIndex` | `String[]` | `{}` | Generated-key column name(s) or index(es) passed to `prepareStatement` for INSERT methods. If all entries are numeric, generated code uses `new int[]{...}`; otherwise it uses `new String[]{...}`. |
+| `returnedDataNameOrIndex` | `String[]` | `{}` | Generated-key column name(s) or index(es) passed to `prepareStatement` for INSERT methods. If all entries are numeric, generated code uses `new int[]{...}`; otherwise it uses `new String[]{...}`. (**IMPORTANT: check compatibility with the implementation used in your project**) |
 | `packException` | `Class<? extends RuntimeException>` | `None.class` | Exception handling mode: `None.class` uses `throws SQLException`; a custom class requires a `Throwable` constructor and is instantiated in the generated catch block. |
 | `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Overrides the JDBC getter type used to read generated key column 1 for direct INSERT generated-key returns. |
 

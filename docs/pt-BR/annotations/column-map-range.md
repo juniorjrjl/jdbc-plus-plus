@@ -1,6 +1,6 @@
 # `@ColumnMapRange`
 
-[English](../../en/annotations/column-map-range.md) | Português
+[English](../../en/annotations/column-map-range.md) | Português - Brasil
 
 [Índice da documentação](../../README.pt-BR.md) · [Primeiros Passos](../../../README.pt-BR.md)
 
@@ -15,17 +15,17 @@
 
 ## Atributos
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `String` | obrigatório | Nome do método mapeador DAO personalizado. |
-| `start` | `int` | obrigatório | Primeira posição inclusiva da estratégia, baseada em 1. Deve ser `>= 1`. |
-| `end` | `int` | obrigatório | Última posição inclusiva da estratégia; deve ser `>= start`. |
+| Atributo | Tipo     | Padrão      | Efeito                                                                   |
+|----------|----------|-------------|--------------------------------------------------------------------------|
+| `value`  | `String` | obrigatório | Nome do método mapeador DAO personalizado.                               |
+| `start`  | `int`    | obrigatório | Primeira posição inclusiva da estratégia, baseada em 1. Deve ser `>= 1`. |
+| `end`    | `int`    | obrigatório | Última posição inclusiva da estratégia; deve ser `>= start`.             |
 
 `@ColumnMapRanges` possui um atributo:
 
-| Atributo | Tipo | Padrão | Efeito |
-| --- | --- | --- | --- |
-| `value` | `ColumnMapRange[]` | obrigatório | Contêiner de anotação repetível; normalmente omitido no código-fonte. |
+| Atributo | Tipo               | Padrão      | Efeito                                                                |
+|----------|--------------------|-------------|-----------------------------------------------------------------------|
+| `value`  | `ColumnMapRange[]` | obrigatório | Contêiner de anotação repetível; normalmente omitido no código-fonte. |
 
 ## Como as posições são contadas
 
