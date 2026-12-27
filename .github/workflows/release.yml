@@ -29,6 +29,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Configure PGP signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          KEY_FILE="$RUNNER_TEMP/signing-key.asc"
+          printf '%s' "$SIGNING_KEY" > "$KEY_FILE"
+          echo "ORG_GRADLE_PROJECT_signingKeyFile=$KEY_FILE" >> "$GITHUB_ENV"
 
       - name: Validate tag version
         run: |
@@ -42,14 +49,6 @@ jobs:
             echo "::error::Tag version does not match project version"
             exit 1
           fi
-
-      - name: Configure PGP signing key
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-        run: |
-          KEY_FILE="$RUNNER_TEMP/signing-key.asc"
-          printf '%s' "$SIGNING_KEY" > "$KEY_FILE"
-          echo "ORG_GRADLE_PROJECT_signingKeyFile=$KEY_FILE" >> "$GITHUB_ENV"
 
       - name: Run API tests
         run: ./gradlew :jdbc-plus-plus-api:test
