@@ -29,14 +29,15 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+
       - name: Validate tag version
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          PROJECT_VERSION="$(./gradlew -q properties | awk -F': ' '$1 == "version" { print $2; exit }')"
-
+          PROJECT_VERSION="$(./gradlew -q properties | grep '^version:' | head -n 1 | cut -d' ' -f2)"
+          
           echo "Tag version: $TAG_VERSION"
           echo "Project version: $PROJECT_VERSION"
-
+          
           if [ "$TAG_VERSION" != "$PROJECT_VERSION" ]; then
             echo "::error::Tag version does not match project version"
             exit 1

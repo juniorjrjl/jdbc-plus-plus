@@ -25,8 +25,8 @@ Gradle (Kotlin DSL):
 
 ```kotlin
 dependencies {
-    implementation("br.com.jdbcpp:jdbc-plus-plus-api:1.0.0")
-    annotationProcessor("br.com.jdbcpp:jdbc-plus-plus-processor:1.0.0")
+    implementation("br.com.jdbcpp:jdbc-plus-plus-api:0.0.1")
+    annotationProcessor("br.com.jdbcpp:jdbc-plus-plus-processor:0.0.1")
 }
 ```
 
@@ -34,8 +34,8 @@ Gradle (Groovy DSL):
 
 ```groovy
 dependencies {
-    implementation 'br.com.jdbcpp:jdbc-plus-plus-api:1.0.0'
-    annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:1.0.0'
+    implementation 'br.com.jdbcpp:jdbc-plus-plus-api:0.0.1'
+    annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:0.0.1'
 }
 ```
 
@@ -46,13 +46,13 @@ Maven:
     <dependency>
         <groupId>br.com.jdbcpp</groupId>
         <artifactId>jdbc-plus-plus-api</artifactId>
-        <version>1.0.0</version>
+        <version>0.0.1</version>
     </dependency>
 
     <dependency>
         <groupId>br.com.jdbcpp</groupId>
         <artifactId>jdbc-plus-plus-processor</artifactId>
-        <version>1.0.0</version>
+        <version>0.0.1</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
@@ -72,7 +72,7 @@ Maven:
                         <path>
                             <groupId>br.com.jdbcpp</groupId>
                             <artifactId>jdbc-plus-plus-processor</artifactId>
-                            <version>1.0.0</version>
+                            <version>0.0.1</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
