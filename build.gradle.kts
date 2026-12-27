@@ -41,5 +41,6 @@ repositories {
 }
 
 dependencies {
-
+    nmcpAggregation(project(":jdbc-plus-plus-api"))
+    nmcpAggregation(project(":jdbc-plus-plus-processor"))
 }
