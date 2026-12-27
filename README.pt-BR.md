@@ -4,9 +4,9 @@
 
 ## O que é o JDBC ++
 
-JDBC ++ é uma biblioteca Java que usa [annotation processor](https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html#annotation-processing) para gerar código Java usando JDBC. Com o objetivo de facilitar a criação de  interface entre o projeto Java que se comunica com o banco de dados. Podemos destacar como características do projeto:
- * O código gerado é baseado no contrato do JDBC (package java.sql), dessa forma a biblioteca é agnostica a implementação;
- * Possibilidade de customização de partes dos métodos para uso de features da implementação usada sem violar o principio da biblioteca de gerar código independete da implementação;
+JDBC ++ é uma biblioteca Java que usa [annotation processor](https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html#annotation-processing) para gerar código Java usando JDBC. Com o objetivo de facilitar a criação de interface entre o projeto Java que se comunica com o banco de dados. Podemos destacar como características do projeto:
+ * O código gerado é baseado no contrato do JDBC (package java.sql), dessa forma a biblioteca é agnóstica à implementação;
+ * Possibilidade de customização de partes dos métodos para uso de features da implementação usada sem violar o princípio da biblioteca de gerar código independente da implementação;
  * Geração de código puro JDBC, sem uso de reflection na execução das operações do banco de dados
 
 
@@ -35,8 +35,8 @@ Gradle (Groovy DSL):
 
 ```groovy
 dependencies {
-implementation 'br.com.jdbcpp:jdbc-plus-plus-api:1.0.0'
-annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:1.0.0'
+    implementation 'br.com.jdbcpp:jdbc-plus-plus-api:1.0.0'
+    annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:1.0.0'
 }
 ```
 
@@ -58,28 +58,28 @@ Maven:
     </dependency>
 </dependencies>
 <plugins>
-<plugin>
-    <groupId>org.apache.maven.plugins</groupId>
-    <artifactId>maven-compiler-plugin</artifactId>
-    <executions>
-        <execution>
-            <id>default-compile</id>
-            <phase>compile</phase>
-            <goals>
-                <goal>compile</goal>
-            </goals>
-            <configuration>
-                <annotationProcessorPaths>
-                    <path>
-                        <groupId>br.com.jdbcpp</groupId>
-                        <artifactId>jdbc-plus-plus-processor</artifactId>
-                        <version>1.0.0</version>
-                    </path>
-                </annotationProcessorPaths>
-            </configuration>
-        </execution>
-    </executions>
-</plugin>
+    <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+            <execution>
+                <id>default-compile</id>
+                <phase>compile</phase>
+                <goals>
+                    <goal>compile</goal>
+                </goals>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>br.com.jdbcpp</groupId>
+                            <artifactId>jdbc-plus-plus-processor</artifactId>
+                            <version>1.0.0</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </execution>
+        </executions>
+    </plugin>
 </plugins>
 ```
 
@@ -87,7 +87,7 @@ No Maven, adicione `jdbc-plus-plus-api` como dependência e `jdbc-plus-plus-proc
 
 ## DAO mínimo
 
-Para começar a usar basta criar uma interface anotado com e definir métodos de leitura (`@Query`) ou escrita (`@Command`)@DAO`:
+Para começar a usar basta criar uma interface anotado com @DAO e definir métodos de leitura (`@Query`) ou escrita (`@Command`)@DAO`:
 
 ```java
 import br.com.jdbcpp.api.DAO;
@@ -134,7 +134,8 @@ public interface CategoryDao {
     void delete(long id) throws SQLException;
 }
 ```
-Considere que temos uma tabela em nosso banco de dados compatível com os statements definidos acima. O código gerado irá considerar os parâmetros de entrada e saída definidos nos métodos para gerar a implementação que atenda corretamente o contrato definido. Importante destacar que nos métodos de leitura a ordem das colunas na select será a ordem seguida para repassar os valores para o construtor
+
+Considere que temos uma tabela em nosso banco de dados compatível com os statements definidos acima. O código gerado irá considerar os parâmetros de entrada e saída definidos nos métodos para gerar a implementação que atenda corretamente o contrato definido. Importante destacar que nos métodos de leitura a ordem das colunas no SELECT é a ordem usada para passar os valores ao construtor.
 
 ## Uso do DAO gerado
 
@@ -145,7 +146,7 @@ import br.com.jdbcpp.dao.CategoryDao;
 import br.com.jdbcpp.dao.CategoryDaoImpl;
 import javax.sql.DataSource;
 
-DataSource dataSource =// forneça uma implementação de `javax.sql.DataSource`
+DataSource dataSource =  // forneça uma implementação de `javax.sql.DataSource`
 // as classes geradas terão o sufixo `Impl` e um construtor que espera o DataSource
 CategoryDao categoryDao = new CategoryDaoImpl(dataSource); 
 
@@ -160,7 +161,7 @@ Os métodos gerados obtêm e fecham a conexão JDBC, o statement e o result set.
 
 ## Classes Abstratas
 
-Também é possível trabalhar usando classes abstratas, nesse caso você deve fornecer um construtor que espere um DataSource de tenha como propriedade um dataSource protected
+Também é possível trabalhar usando classes abstratas, nesse caso você deve fornecer um construtor que receba um DataSource e declare um campo protected dataSource
 
 ```java
 @DAO
