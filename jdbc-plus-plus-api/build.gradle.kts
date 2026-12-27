@@ -2,6 +2,7 @@ plugins {
     `java-library`
     `maven-publish`
     signing
+    id("com.gradleup.nmcp")
 }
 
 repositories {
@@ -33,9 +34,12 @@ val licenseName = providers.gradleProperty("projectLicenseName")
     .orElse("Apache License, Version 2.0")
 val licenseUrl = providers.gradleProperty("projectLicenseUrl")
     .orElse("https://www.apache.org/licenses/LICENSE-2.0.txt")
-val developerId = providers.gradleProperty("developerId").orNull
-val developerName = providers.gradleProperty("developerName").orNull
-val developerEmail = providers.gradleProperty("developerEmail").orNull
+val developerId = providers.gradleProperty("developerId")
+    .orElse("juniorjrjl")
+val developerName = providers.gradleProperty("developerName")
+    .orElse("José Luiz Abreu Cardoso Junior")
+val developerEmail = providers.gradleProperty("developerEmail")
+    .orElse("jdevcursos@gmail.com")
 val scmConnection = providers.gradleProperty("scmConnection")
     .orElse("scm:git:https://github.com/juniorjrjl/jdbc-plus-plus.git")
 val scmDeveloperConnection = providers.gradleProperty("scmDeveloperConnection")
@@ -43,7 +47,9 @@ val scmDeveloperConnection = providers.gradleProperty("scmDeveloperConnection")
 val repositoryUrl = providers.gradleProperty("publishRepositoryUrl").orNull
 val repositoryUsername = providers.gradleProperty("publishRepositoryUsername").orNull
 val repositoryPassword = providers.gradleProperty("publishRepositoryPassword").orNull
-val signingKey = providers.gradleProperty("signingKey").orNull
+val signingKey = providers.gradleProperty("signingKeyFile")
+    .orNull
+    ?.let { file(it).readText() }
 val signingPassword = providers.gradleProperty("signingPassword").orNull
 
 publishing {

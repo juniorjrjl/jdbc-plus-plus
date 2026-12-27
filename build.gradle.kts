@@ -1,10 +1,26 @@
 plugins {
     base
+    id("com.gradleup.nmcp.aggregation") version "1.6.2"
+}
+
+nmcpAggregation {
+    centralPortal {
+        username = providers.gradleProperty("sonatypeUsername")
+            .orElse(providers.environmentVariable("SONATYPE_USERNAME"))
+            .orElse("")
+            .get()
+
+        password = providers.gradleProperty("sonatypePassword")
+            .orElse(providers.environmentVariable("SONATYPE_PASSWORD"))
+            .orElse("")
+            .get()
+        publishingType = "USER_MANAGED"
+    }
 }
 
 allprojects {
-    group = "br.com.jdbcpp"
-    version = "1.0.0"
+    group = "io.github.juniorjrjl"
+    version = "0.0.1"
 }
 
 subprojects {

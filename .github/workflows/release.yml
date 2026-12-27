@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    env:
+      SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+      SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+      ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Validate tag version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PROJECT_VERSION="$(./gradlew -q properties | awk -F': ' '$1 == "version" { print $2; exit }')"
+
+          echo "Tag version: $TAG_VERSION"
+          echo "Project version: $PROJECT_VERSION"
+
+          if [ "$TAG_VERSION" != "$PROJECT_VERSION" ]; then
+            echo "::error::Tag version does not match project version"
+            exit 1
+          fi
+
+      - name: Configure PGP signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          KEY_FILE="$RUNNER_TEMP/signing-key.asc"
+          printf '%s' "$SIGNING_KEY" > "$KEY_FILE"
+          echo "ORG_GRADLE_PROJECT_signingKeyFile=$KEY_FILE" >> "$GITHUB_ENV"
+
+      - name: Run API tests
+        run: ./gradlew :jdbc-plus-plus-api:test
+
+      - name: Run processor tests
+        run: ./gradlew :jdbc-plus-plus-processor:test
+
+      - name: Publish to Maven Central
+        run: ./gradlew nmcpPublishAggregationToCentralPortal

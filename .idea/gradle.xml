@@ -13,7 +13,6 @@
             <option value="$PROJECT_DIR$/jdbc-plus-plus-sample" />
           </set>
         </option>
-        <option name="myGradleHome" value="" />
       </GradleProjectSettings>
     </option>
   </component>
