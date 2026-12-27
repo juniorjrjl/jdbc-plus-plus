@@ -50,6 +50,7 @@ publishing {
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
+            artifactId = "jdbc-plus-plus-api"
             pom {
                 name.set("JDBC++ API")
                 description.set("Public API contracts, annotations, and types for JDBC++")

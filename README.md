@@ -56,6 +56,30 @@ Maven:
         <scope>provided</scope>
     </dependency>
 </dependencies>
+<plugins>
+    <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+            <execution>
+                <id>default-compile</id>
+                <phase>compile</phase>
+                <goals>
+                    <goal>compile</goal>
+                </goals>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>br.com.jdbcpp</groupId>
+                            <artifactId>jdbc-plus-plus-processor</artifactId>
+                            <version>1.0.0</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </execution>
+        </executions>
+    </plugin>
+</plugins>
 ```
 
 For Maven, add `jdbc-plus-plus-api` as a dependency and `jdbc-plus-plus-processor` to the `maven-compiler-plugin`'s `annotationProcessorPaths`.

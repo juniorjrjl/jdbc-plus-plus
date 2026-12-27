@@ -27,6 +27,7 @@ Documentation for the public API exposed by `jdbc-plus-plus-api` and the behavio
 - [Dynamic query](en/features/dynamic-query.md) — Composes SQL fragments and consumer-owned parameter binders conditionally at build time.
 - [Named parameter resolver](en/features/named-parameter-resolver.md) — Converts `:name:` and `:name++:` markers into JDBC placeholders.
 - [Type conversion](en/features/type-conversion.md) — `JDBCITypeConverterEnum` values and built-in processor type mappings.
+- [Spring integration](en/features/spring-integration.md) — Using JDBC++ with Spring and integrating generated DAOs with `@Transactional`.
 
 ## Language versions
 

@@ -1,5 +1,5 @@
 plugins {
-    java
+    base
 }
 
 allprojects {
@@ -26,8 +26,4 @@ repositories {
 
 dependencies {
 
-}
-
-tasks.test {
-    useJUnitPlatform()
 }

@@ -58,6 +58,7 @@ publishing {
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
+            artifactId = "jdbc-plus-plus-processor"
             pom {
                 name.set("JDBC++ Processor")
                 description.set("Annotation processor that generates JDBC++ DAO implementations")

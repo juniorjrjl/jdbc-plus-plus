@@ -27,6 +27,7 @@ Documentação da API pública exposta por `jdbc-plus-plus-api` e do comportamen
 - [Consulta dinâmica](pt-BR/features/dynamic-query.md) — Compõe fragmentos SQL e callbacks de vinculação condicionalmente em tempo de build.
 - [Resolvedor de parâmetros nomeados](pt-BR/features/named-parameter-resolver.md) — Converte marcadores `:name:` e `:name++:` em placeholders JDBC.
 - [Conversão de tipos](pt-BR/features/type-conversion.md) — Valores de `JDBCITypeConverterEnum` e mapeamentos de tipos internos do processador.
+- [Integração com Spring](pt-BR/features/spring-integration.md) — Uso do JDBC++ com Spring e integração dos DAOs gerados com `@Transactional`.
 
 ## Versões de idioma
 
