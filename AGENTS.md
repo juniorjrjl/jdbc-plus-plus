@@ -7,6 +7,7 @@
 - Use the Gradle Wrapper for all Gradle operations.
 
 ## Architecture
+
 - Respect the responsibility of each module.
 - Avoid introducing circular dependencies between modules.
 - Do not move code between modules without understanding the impact.
@@ -41,10 +42,10 @@
 - Integration tests, test infrastructure, and test database migrations live in its test source set.
 - These DAOs are processed by the annotation processor, and their generated implementations are consumed by the sample tests.
 - Sample tests validate generated code in a realistic consumer context, including JDBC execution and database-specific behavior through Testcontainers.
-- Use this module to verify that generated implementations work correctly beyond compilation.
-- The developer is exclusively responsible for executing sample integration tests.
+- The agent is responsible for executing sample integration tests whenever changes may affect generated code or runtime behavior.
 
 ## Generated Code and JDBC Abstraction
+
 - All generated code, regardless of the source set where it is consumed, must rely exclusively on standard JDBC APIs and the abstractions provided by this library.
 - Use standard JDBC interfaces and types, such as `java.sql.Connection`, `PreparedStatement`, `ResultSet`, and `javax.sql.DataSource`, whenever applicable.
 - Never generate code that directly depends on a JDBC driver implementation or database-specific classes.
@@ -72,15 +73,16 @@ The project has two complementary testing layers:
 - Validate the processor and generated implementations in a realistic consumer context.
 - Cover generated code compilation and runtime behavior, including JDBC execution and database-specific behavior through Testcontainers.
 - Validate behavior that cannot be fully established through processor unit tests alone.
-- Sample integration tests are executed manually by the developer, not automatically by the agent.
+- The agent is responsible for executing these tests when relevant to the implementation.
+- The developer may also execute these tests independently.
 
 ### Validation Rules
+
 - Identify which testing layer is appropriate for each change.
 - When modifying processor internals, add or update focused unit tests in `jdbc-plus-plus-processor`.
-- When modifying generated behavior, annotation contracts, SQL execution, or JDBC mapping, identify whether sample integration tests are also required.
+- When modifying generated behavior, annotation contracts, SQL execution, or JDBC mapping, execute the relevant sample integration tests.
 - When changing both processor logic and generated runtime behavior, consider both testing layers.
 - When modifying `jdbc-plus-plus-api`, evaluate backward compatibility and inspect affected usages in the processor and sample modules.
-- Do not change public API signatures, annotation attributes, or documented contracts without understanding their impact on existing consumers.
 - Prefer backward-compatible changes whenever possible.
 - Do not modify generated files manually to fix compilation or test failures.
 - Do not create independent test suites in other modules unless explicitly requested.
@@ -90,9 +92,10 @@ The project has two complementary testing layers:
 ## Test Execution Strategy
 
 ### Processor Unit Tests — Agent Responsibility
+
 - The agent is responsible for executing relevant unit tests in `jdbc-plus-plus-processor` after implementing changes.
 - Prefer targeted test execution during development.
-- Run the complete processor unit test suite when changes affect shared components, multiple generators, or broad processor behavior, provided resources allow it.
+- Run the complete processor unit test suite when changes affect shared components, multiple generators, or broad processor behavior.
 - Investigate and fix test failures caused by the implementation.
 - Never hide or bypass test failures.
 - Do not disable, skip, or weaken tests just to make the suite pass.
@@ -100,33 +103,42 @@ The project has two complementary testing layers:
 - If a test exposes a genuine production-code defect, investigate its root cause and fix it when within the scope of the task.
 - Do not modify production code merely to make a test pass.
 
-### Sample Integration Tests — Developer Responsibility
-- The developer is exclusively responsible for executing tests in `jdbc-plus-plus-sample`.
-- Never execute sample tests or builds automatically.
-- Do not run Gradle tasks that trigger sample test execution, including `:jdbc-plus-plus-sample:test`, `:jdbc-plus-plus-sample:build`, or equivalent aggregate tasks.
-- Do not run sample compilation tasks automatically, including `:jdbc-plus-plus-sample:compileTestJava`.
-- Do not use the sample module as an automatic validation step.
-- When changes affect generated code or runtime behavior, clearly identify that sample integration validation is pending.
-- Provide the exact Gradle command the developer should run manually.
-- Do not claim complete runtime validation until the developer has executed the sample tests.
+### Sample Integration Tests — Agent Responsibility
+
+- The agent is responsible for executing sample integration tests after implementing changes that may affect generated code, annotation contracts, JDBC execution, SQL behavior, or runtime mapping.
+- Run the complete `jdbc-plus-plus-sample` test suite after changes that affect generated behavior or runtime functionality.
+- Targeted integration tests may be used during development, but they do not replace the complete test suite as the final validation step.
+- The complete sample test suite should pass before considering an implementation affecting generated behavior or runtime functionality complete.
+- Sample integration tests use Testcontainers and validate generated implementations against supported databases.
+- Investigate and fix integration test failures caused by the implementation.
+- Never hide, bypass, disable, skip, or weaken tests just to make the suite pass.
+- Report the exact Gradle commands executed and their results.
+- If tests cannot be executed due to environment constraints, explicitly report the reason and provide the command for manual execution.
+- Never claim successful integration validation without actually running the tests.
 
 ### Validation Reporting
+
 - Clearly distinguish processor unit tests from sample integration tests.
-- Never report unexecuted tests as passing.
-- State which processor tests were executed and whether they passed.
-- Explicitly mention that sample integration tests were not executed by the agent.
+- Report which processor unit tests were executed and whether they passed.
+- Report which sample integration tests were executed and whether they passed.
+- Explicitly mention when sample integration tests were not executed and explain why.
 - Report compilation checks separately from unit and integration test results.
-- Do not claim that generated runtime behavior is fully validated based only on processor unit tests.
+- Do not claim complete runtime validation based only on processor unit tests.
 
 ### Gradle Commands
+
 - List available modules: `./gradlew projects`
 - Run all processor unit tests: `./gradlew :jdbc-plus-plus-processor:test`
 - Run a specific processor test class: `./gradlew :jdbc-plus-plus-processor:test --tests "br.com.jdbcpp.processor.SomeTest"`
-- Compile sample test sources and run annotation processing (developer only): `./gradlew :jdbc-plus-plus-sample:compileTestJava`
-- Run sample integration tests (developer only): `./gradlew :jdbc-plus-plus-sample:test`
-- Build and test sample module (developer only): `./gradlew :jdbc-plus-plus-sample:clean :jdbc-plus-plus-sample:build`
+- Run all sample integration tests: `./gradlew :jdbc-plus-plus-sample:test`
+- Run a specific sample integration test class: `./gradlew :jdbc-plus-plus-sample:test --tests "com.example.SomeIntegrationTest"`
+- Compile sample test sources and run annotation processing: `./gradlew :jdbc-plus-plus-sample:compileTestJava`
+- Build and test sample module: `./gradlew :jdbc-plus-plus-sample:clean :jdbc-plus-plus-sample:build`
+
+**Important:** Never execute aggregate Gradle tasks such as `build` or `check` without understanding which modules and tests they trigger. Prefer explicit module tasks to maintain control over validation.
 
 ## Code Conventions
+
 - Follow existing Java code conventions.
 - Prefer existing libraries and patterns over introducing new dependencies.
 - Keep code maintainable and avoid unnecessary abstractions.
@@ -134,6 +146,7 @@ The project has two complementary testing layers:
 - Preserve null-safety guarantees across module boundaries.
 
 ## Documentation
+
 - Read and understand existing Javadocs before modifying public API types, annotations, methods, attributes, or their behavior.
 - Treat Javadocs as the source of truth for public API contracts, supported usage, constraints, and expected behavior.
 - Keep Javadocs updated whenever public API types, methods, annotations, attributes, contracts, or expected behavior change.
@@ -141,19 +154,24 @@ The project has two complementary testing layers:
 - Do not silently change documented behavior. If a contract needs to change, evaluate its impact on existing consumers and update the documentation accordingly.
 
 ### JavaPoet Restrictions
+
 - In the `jdbc-plus-plus-processor` module, imports from `com.palantir.javapoet:javapoet` are allowed only in classes belonging to the `br.com.jdbcpp.processor.service` and `br.com.jdbcpp.processor.util` packages.
 - Do not introduce JavaPoet imports in other packages.
 - Follow the existing abstraction boundaries for code generation.
 
 ## Important Rules
+
 - Inspect existing implementations before proposing or implementing changes.
 - Do not modify generated files.
 - Do not upgrade dependencies unless explicitly requested or necessary.
 - Explain architectural changes and their impact on dependent modules.
 - Report build and test results accurately.
 - If validation fails, investigate the root cause instead of hiding or bypassing the failure.
+- Execute relevant sample integration tests when changes may affect generated code or runtime behavior.
+- Avoid unnecessary full-suite executions for changes that do not affect generated behavior or runtime functionality.
 
 ## Token and Context Efficiency
+
 - Be token-efficient. Prefer concise, direct communication over lengthy explanations.
 - Do not repeatedly summarize project instructions, architecture, or findings already established in the current context.
 - Do not reread files that have already been inspected unless they may have changed or additional context is necessary.
@@ -163,23 +181,23 @@ The project has two complementary testing layers:
 - Do not dump large files, generated sources, build logs, or dependency trees into the context unless necessary.
 - When inspecting command output, focus on relevant errors, warnings, and affected code.
 - Avoid repeating unchanged code or large code snippets in explanations.
-- Do not perform redundant searches or repeat analyses that have already produced sufficient evidence.
 - Reuse findings and architectural understanding from earlier steps in the current task.
 - Ask for clarification only when a missing requirement materially affects the implementation.
 
 ### Task Execution Efficiency
+
 - Before acting, identify the minimum set of files and modules required for the task.
 - Prefer small, focused changes over broad refactoring.
 - Do not investigate unrelated potential improvements while implementing an approved task.
 - Do not run the same build, compilation, or validation command repeatedly unless code changes or a failure justify it.
-- Do not automatically execute the full integration test suite.
-- Prefer targeted Gradle tasks and relevant compilation checks.
+- Prefer targeted Gradle tasks during development.
+- Run the complete sample integration test suite as the final validation step when generated behavior or runtime functionality is affected.
 - Avoid unnecessary intermediate reports. Provide concise progress updates only when they communicate a relevant finding, decision, blocker, or completed milestone.
 
-### Response Format
+## Response Format
+
 - Keep progress reports concise and factual.
 - Summarize only relevant changes, decisions, and validation results.
-- For code reviews, prioritize actionable findings over lengthy descriptions.
 - Do not repeat the task requirements or project instructions in the final report.
 - Clearly distinguish verified facts, assumptions, and recommendations.
 - Report only tests and commands that were actually executed.
