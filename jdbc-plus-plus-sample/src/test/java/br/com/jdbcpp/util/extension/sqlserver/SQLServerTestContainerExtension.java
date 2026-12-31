@@ -15,21 +15,31 @@ import java.time.Duration;
 public class SQLServerTestContainerExtension extends DBTestContainerExtension<SQLServerContainer, MSSQLServerContainer>
         implements BeforeAllCallback, BeforeEachCallback {
 
+    private static final MSSQLServerContainer CONTAINER =
+            new MSSQLServerContainer("mcr.microsoft.com/mssql/server:2022-latest")
+                    .acceptLicense()
+                    .withStartupTimeout(Duration.ofSeconds(90))
+                    .waitingFor(Wait.forListeningPort());
+    private static final Object LIFECYCLE_LOCK = new Object();
+    private static boolean migrated;
+
     public SQLServerTestContainerExtension() {
-        super(
-                new MSSQLServerContainer("mcr.microsoft.com/mssql/server:2022-latest")
-                        .acceptLicense()
-                        .withStartupTimeout(Duration.ofSeconds(90))
-                        .waitingFor(Wait.forListeningPort()),
-                SQLServerContainer.class,
-                MSSQLServerContainer.class);
+        super(CONTAINER, SQLServerContainer.class, MSSQLServerContainer.class);
     }
 
     @Override
     public void beforeAll(final ExtensionContext context) throws Exception {
-        container.start();
+        synchronized (LIFECYCLE_LOCK) {
+            if (!CONTAINER.isRunning()) {
+                CONTAINER.start();
+                migrated = false;
+            }
+            if (!migrated) {
+                runFlyway("classpath:db/migration/sqlserver");
+                migrated = true;
+            }
+        }
         injectContainerInstance(context.getRequiredTestClass());
-        runFlyway("classpath:db/migration/sqlserver");
     }
 
     @Override

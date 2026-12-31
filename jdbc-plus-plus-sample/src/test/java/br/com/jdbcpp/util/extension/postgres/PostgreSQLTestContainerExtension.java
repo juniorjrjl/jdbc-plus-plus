@@ -15,21 +15,30 @@ import java.time.Duration;
 public class PostgreSQLTestContainerExtension extends DBTestContainerExtension<PGContainer, PostgreSQLContainer>
         implements BeforeAllCallback, BeforeEachCallback {
 
-    public PostgreSQLTestContainerExtension(){
-        super(
-                new PostgreSQLContainer("postgres:18.6-alpine")
-                        .withCommand("postgres", "-c", "max_connections=500")
-                        .withStartupTimeout(Duration.ofSeconds(60))
-                        .waitingFor(Wait.forListeningPort()),
-                PGContainer.class,
-                PostgreSQLContainer.class);
+    private static final PostgreSQLContainer CONTAINER = new PostgreSQLContainer("postgres:18.6-alpine")
+            .withCommand("postgres", "-c", "max_connections=500")
+            .withStartupTimeout(Duration.ofSeconds(60))
+            .waitingFor(Wait.forListeningPort());
+    private static final Object LIFECYCLE_LOCK = new Object();
+    private static boolean migrated;
+
+    public PostgreSQLTestContainerExtension() {
+        super(CONTAINER, PGContainer.class, PostgreSQLContainer.class);
     }
 
     @Override
     public void beforeAll(final ExtensionContext context) throws Exception {
-        container.start();
+        synchronized (LIFECYCLE_LOCK) {
+            if (!CONTAINER.isRunning()) {
+                CONTAINER.start();
+                migrated = false;
+            }
+            if (!migrated) {
+                runFlyway("classpath:db/migration/postgresql");
+                migrated = true;
+            }
+        }
         injectContainerInstance(context.getRequiredTestClass());
-        runFlyway("classpath:db/migration/postgresql");
     }
 
     @Override

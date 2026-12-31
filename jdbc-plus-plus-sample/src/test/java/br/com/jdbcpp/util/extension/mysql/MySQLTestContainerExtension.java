@@ -15,21 +15,30 @@ import java.time.Duration;
 public class MySQLTestContainerExtension  extends DBTestContainerExtension<MySQLServerContainer, MySQLContainer>
         implements BeforeAllCallback, BeforeEachCallback {
 
+    private static final MySQLContainer CONTAINER = new MySQLContainer("mysql:8.0")
+            .withCommand("--max_connections=500")
+            .withStartupTimeout(Duration.ofSeconds(60))
+            .waitingFor(Wait.forListeningPort());
+    private static final Object LIFECYCLE_LOCK = new Object();
+    private static boolean migrated;
+
     public MySQLTestContainerExtension() {
-        super(
-                new MySQLContainer("mysql:8.0")
-                        .withCommand("--max_connections=500")
-                        .withStartupTimeout(Duration.ofSeconds(60))
-                        .waitingFor(Wait.forListeningPort()),
-                MySQLServerContainer.class,
-                MySQLContainer.class);
+        super(CONTAINER, MySQLServerContainer.class, MySQLContainer.class);
     }
 
     @Override
     public void beforeAll(final ExtensionContext context) throws Exception {
-        container.start();
+        synchronized (LIFECYCLE_LOCK) {
+            if (!CONTAINER.isRunning()) {
+                CONTAINER.start();
+                migrated = false;
+            }
+            if (!migrated) {
+                runFlyway("classpath:db/migration/mysql");
+                migrated = true;
+            }
+        }
         injectContainerInstance(context.getRequiredTestClass());
-        runFlyway("classpath:db/migration/mysql");
     }
 
     @Override

@@ -15,19 +15,28 @@ public class OracleTestContainerExtension
         extends DBTestContainerExtension<OracleDBContainer, OracleContainer>
         implements BeforeAllCallback, BeforeEachCallback {
 
+    private static final OracleContainer CONTAINER = new OracleContainer("gvenzl/oracle-free:23-slim")
+            .withStartupTimeout(Duration.ofSeconds(180));
+    private static final Object LIFECYCLE_LOCK = new Object();
+    private static boolean migrated;
+
     public OracleTestContainerExtension() {
-        super(
-                new OracleContainer("gvenzl/oracle-free:23-slim")
-                        .withStartupTimeout(Duration.ofSeconds(180)),
-                OracleDBContainer.class,
-                OracleContainer.class);
+        super(CONTAINER, OracleDBContainer.class, OracleContainer.class);
     }
 
     @Override
     public void beforeAll(final ExtensionContext context) throws Exception {
-        container.start();
+        synchronized (LIFECYCLE_LOCK) {
+            if (!CONTAINER.isRunning()) {
+                CONTAINER.start();
+                migrated = false;
+            }
+            if (!migrated) {
+                runFlyway("classpath:db/migration/oracle");
+                migrated = true;
+            }
+        }
         injectContainerInstance(context.getRequiredTestClass());
-        runFlyway("classpath:db/migration/oracle");
     }
 
     @Override
