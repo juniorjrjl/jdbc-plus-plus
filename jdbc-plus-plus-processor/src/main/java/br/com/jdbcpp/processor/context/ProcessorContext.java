@@ -49,6 +49,8 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 
+import static java.util.Objects.isNull;
+
 public class ProcessorContext {
 
     private static final String DATA_SOURCE_CANONICAL_NAME = DataSource.class.getCanonicalName();
@@ -215,7 +217,7 @@ public class ProcessorContext {
                                           final String canonicalName,
                                           final String displayName) throws ProcessorContextInitialization {
         final var typeElement = elements.getTypeElement(canonicalName);
-        if (typeElement == null) {
+        if (isNull(typeElement)) {
             throw new ProcessorContextInitialization(displayName + " not found");
         }
         return typeElement.asType();

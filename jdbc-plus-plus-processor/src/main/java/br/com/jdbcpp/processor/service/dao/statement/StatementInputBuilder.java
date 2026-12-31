@@ -27,12 +27,12 @@ public class StatementInputBuilder {
                       final StatementInfo statementInfo,
                       final StatementParamResolver statementResolver,
                       final String statementVar) {
-        if (operationCustomize == null) {
+        if (isNull(operationCustomize)) {
             buildInputParams(methodBuilder, statementInfo, statementResolver, statementVar);
             return;
         }
 
-        if (operationCustomize.inputMap() != null) {
+        if (nonNull(operationCustomize.inputMap())) {
             buildInputParamFullCustom(methodBuilder, params, operationCustomize, statementVar);
             return;
         }

@@ -85,7 +85,7 @@ public abstract sealed class MethodInfo permits DeleteMethod, InsertMethod, Upda
     }
 
     public boolean hasStatementFactory() {
-        return statementFactory != null;
+        return nonNull(statementFactory);
     }
 
     public TypeMirror getPackException() {

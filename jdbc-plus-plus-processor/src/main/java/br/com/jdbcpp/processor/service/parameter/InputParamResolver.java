@@ -14,6 +14,8 @@ import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 
+import static java.util.Objects.isNull;
+
 public final class InputParamResolver {
 
     private final Types types;
@@ -50,7 +52,7 @@ public final class InputParamResolver {
                     enumType.getQualifiedName(),
                     inputParam.enumMethodValue()
             );
-            if (errorElement == null) {
+            if (isNull(errorElement)) {
                 throw new InvalidInputParamException(message);
             }
             throw new InvalidInputParamException(message, errorElement);

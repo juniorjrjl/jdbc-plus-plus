@@ -132,7 +132,7 @@ public class ClassParamInfoFactory {
                 .withContainerType(collectionType);
 
         final var inputParam = param.getAnnotation(InputParam.class);
-        if (inputParam == null) {
+        if (isNull(inputParam)) {
             return simpleParamInfoBuilder
                     .withQueryParamName(inputParamResolver.defaultQueryParamName(paramName))
                     .withConvertMethod(findMethod(parentType, paramName, param.asType()))
@@ -143,7 +143,7 @@ public class ClassParamInfoFactory {
         final var accessor = inputParam.value().isBlank() ?
                 findMethod(parentType, paramName, param.asType()) :
                 inputParam.value();
-        final var convertMethod = enumMethod == null ?
+        final var convertMethod = isNull(enumMethod) ?
                 accessor :
                 accessor + "()." + enumMethod.name();
 
@@ -151,7 +151,7 @@ public class ClassParamInfoFactory {
                 .withQueryParamName(inputParamResolver.queryParamName(paramName, inputParam))
                 .withConvertMethod(convertMethod)
                 .withIgnore(inputParam.ignore())
-                .withEnumMethodType(enumMethod == null ? null : enumMethod.returnType())
+                .withEnumMethodType(isNull(enumMethod) ? null : enumMethod.returnType())
                 .withCustomType(inputParam.typeCustomize().getType())
                 .build();
     }

@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static java.util.Objects.nonNull;
+
 public final class MethodValidator {
 
     private final List<TypeMirror> allowedReturnsRowsAffected;
@@ -122,7 +124,7 @@ public final class MethodValidator {
         if (returnType.getKind() == TypeKind.VOID) {
             return;
         }
-        if (receivedClassType != null && types.isSameType(returnType, receivedClassType)) {
+        if (nonNull(receivedClassType) && types.isSameType(returnType, receivedClassType)) {
             return;
         }
 

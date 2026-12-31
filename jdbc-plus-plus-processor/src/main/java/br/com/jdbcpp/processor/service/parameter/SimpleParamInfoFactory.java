@@ -15,6 +15,7 @@ import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 
 public final class SimpleParamInfoFactory {
@@ -64,7 +65,7 @@ public final class SimpleParamInfoFactory {
                 .withContainerType(collectionType);
 
         final var inputParam = param.getAnnotation(InputParam.class);
-        if (inputParam == null) {
+        if (isNull(inputParam)) {
             return simpleParamInfoBuilder
                     .withQueryParamName(inputParamResolver.defaultQueryParamName(paramName))
                     .withConvertMethod(paramName)
@@ -73,7 +74,7 @@ public final class SimpleParamInfoFactory {
 
         final var enumMethod = inputParamResolver.resolveEnumMethod(param, inputParam, method);
         final String convertMethod;
-        if (enumMethod != null) {
+        if (nonNull(enumMethod)) {
             convertMethod = paramName + "." + enumMethod.name() + "()";
         } else {
             convertMethod = inputParam.value().isBlank() ? paramName : inputParam.value();
@@ -83,7 +84,7 @@ public final class SimpleParamInfoFactory {
                 .withQueryParamName(inputParamResolver.queryParamName(paramName, inputParam))
                 .withConvertMethod(convertMethod)
                 .withIgnore(inputParam.ignore())
-                .withEnumMethodType(enumMethod == null ? null : enumMethod.returnType())
+                .withEnumMethodType(isNull(enumMethod) ? null : enumMethod.returnType())
                 .withCustomType(inputParam.typeCustomize().getType())
                 .build();
     }

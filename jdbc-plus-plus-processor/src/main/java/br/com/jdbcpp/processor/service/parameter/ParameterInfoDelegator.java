@@ -12,6 +12,8 @@ import javax.lang.model.element.VariableElement;
 import java.util.Collections;
 import java.util.List;
 
+import static java.util.Objects.nonNull;
+
 public final class ParameterInfoDelegator {
 
     private final SimpleParamInfoFactory simpleParamInfoFactory;
@@ -44,13 +46,13 @@ public final class ParameterInfoDelegator {
             if (!isClassParameter(param)) {
                 continue;
             }
-            if (classParam != null) {
+            if (nonNull(classParam)) {
                 throw invalidParamsException(methodName, method);
             }
             classParam = param;
         }
 
-        if (classParam != null) {
+        if (nonNull(classParam)) {
             if (params.size() > 1) {
                 throw invalidParamsException(methodName, method);
             }
@@ -81,7 +83,7 @@ public final class ParameterInfoDelegator {
     }
 
     private static InvalidInputParamException invalidParamsException(final String methodName,
-                                                                      final ExecutableElement method) {
+                                                                     final ExecutableElement method) {
         final var message = String.format(
                 "A method %s must receive 1 class param or many simple type params",
                 methodName
@@ -92,7 +94,7 @@ public final class ParameterInfoDelegator {
     private static boolean hasIgnoredSimpleParam(final List<? extends VariableElement> params) {
         for (final var param : params) {
             final var inputParam = param.getAnnotation(InputParam.class);
-            if (inputParam != null && inputParam.ignore()) {
+            if (nonNull(inputParam) && inputParam.ignore()) {
                 return true;
             }
         }
