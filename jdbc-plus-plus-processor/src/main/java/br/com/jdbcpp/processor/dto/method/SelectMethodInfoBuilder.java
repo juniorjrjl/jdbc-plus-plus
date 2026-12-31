@@ -1,6 +1,7 @@
 package br.com.jdbcpp.processor.dto.method;
 
 import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+import br.com.jdbcpp.processor.dto.result.BuilderStrategyInfo;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
 import org.jspecify.annotations.Nullable;
 
@@ -18,6 +19,8 @@ public sealed interface SelectMethodInfoBuilder<T extends MethodInfo>
     SelectMethodInfoBuilder<T> withStrategyType(final ResultBuildStrategyType strategyType);
 
     SelectMethodInfoBuilder<T> withStaticFactoryMethod(@Nullable final String staticFactoryMethod);
+
+    SelectMethodInfoBuilder<T> withBuilderInfo(@Nullable final BuilderStrategyInfo builderInfo);
 
     T build();
 

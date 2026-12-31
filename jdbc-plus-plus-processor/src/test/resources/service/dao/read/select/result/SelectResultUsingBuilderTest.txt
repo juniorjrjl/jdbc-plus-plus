@@ -1,0 +1,64 @@
+package com.example;
+
+public class SelectResultUsingBuilderTest {
+
+    public static class User {
+        private String id;
+        private String name;
+
+        private User() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private String id;
+            private String name;
+
+            public Builder id(String id) {
+                this.id = id;
+                return this;
+            }
+
+            public Builder name(String name) {
+                this.name = name;
+                return this;
+            }
+
+            public User build() {
+                final var user = new User();
+                user.id = id;
+                user.name = name;
+                return user;
+            }
+        }
+    }
+
+    public static class Box<T> {
+        private T value;
+
+        private Box() {
+        }
+
+        public static <T> Builder<T> builder() {
+            return new Builder<T>();
+        }
+
+        public static class Builder<T> {
+            private T value;
+
+            public Builder<T> value(T value) {
+                this.value = value;
+                return this;
+            }
+
+            public Box<T> build() {
+                final var box = new Box<T>();
+                box.value = value;
+                return box;
+            }
+        }
+    }
+}

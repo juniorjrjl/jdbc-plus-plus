@@ -12,6 +12,7 @@ import br.com.jdbcpp.processor.service.dao.read.select.SelectSingleMethodGenerat
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSetDelegator;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimpleResult;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimpleResultList;
+import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingBuilder;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingConstructor;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingSetter;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingStaticFactory;
@@ -21,6 +22,7 @@ import br.com.jdbcpp.processor.service.dao.statement.UnparameterizedStatement;
 import br.com.jdbcpp.processor.service.dao.write.delete.DeleteMethodGenerator;
 import br.com.jdbcpp.processor.service.dao.write.insert.InsertMethodGenerator;
 import br.com.jdbcpp.processor.service.dao.write.update.UpdateMethodGenerator;
+import br.com.jdbcpp.processor.service.method.BuildBuilderStrategy;
 import br.com.jdbcpp.processor.service.method.BuildConstructorStrategy;
 import br.com.jdbcpp.processor.service.method.BuildSetterStrategy;
 import br.com.jdbcpp.processor.service.method.BuildStaticFactoryStrategy;
@@ -131,7 +133,8 @@ public class ProcessorContext {
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
                 new SelectResultSimpleResultList(),
-                new SelectResultUsingStaticFactory()
+                new SelectResultUsingStaticFactory(),
+                new SelectResultUsingBuilder()
         );
         final var daoGenerator = new DAOGenerator(
                 List.of(new SelectCollectionMethodGenerator(selectResultSetDelegator, statementBuilder, collectionUtil, sqlExceptionElement),
@@ -175,11 +178,18 @@ public class ProcessorContext {
                 types,
                 buildConstructorStrategy
         );
+        final var buildBuilderStrategy = new BuildBuilderStrategy(
+                types,
+                elements,
+                typeUtil,
+                collectionUtil
+        );
         final var readMethodInfoFactory = new ReadMethodInfoFactory(
                 types,
                 buildConstructorStrategy,
                 buildSetterStrategy,
                 buildStaticFactoryStrategy,
+                buildBuilderStrategy,
                 typeUtil,
                 collectionUtil,
                 nullReadException,

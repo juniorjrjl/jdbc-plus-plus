@@ -6,7 +6,7 @@ English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 
 ## Purpose
 
-`br.com.jdbcpp.api.output.PropStrategy` configures how a result class is populated from a `@Query` result set. It maps fields or constructor parameters to result columns and selects custom setters, ignored properties, column indexes, and a result-type override.
+`br.com.jdbcpp.api.output.PropStrategy` configures how a result class is populated from a `@Query` result set. It maps fields, constructor parameters, factory parameters, or builder properties to result columns and selects custom setter/builder setter names, ignored properties, column indexes, and a result-type override.
 
 - `@Retention(SOURCE)`
 - `@Target({PARAMETER, FIELD})`
@@ -15,10 +15,10 @@ English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 
 | Attribute | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `value` | `String` | `""` | Custom setter method name for `SETTER` mapping. When blank, the processor uses `set<Field>` or a fallback method named like the field. Not used for constructor or static factory mapping. |
+| `value` | `String` | `""` | Custom setter method name for `SETTER` mapping, or exact builder setter name for `BUILDER` mapping. When blank for `SETTER`, the processor uses `set<Field>` or a fallback method named like the field; when blank for `BUILDER`, the builder prefix/suffix convention applies. Not used for constructor or static factory mapping. |
 | `resultSetIndex` | `int` | `-1` | 1-based result set column index. `-1` (or any omitted index when index mode is not active) selects name-based access. |
 | `ignore` | `boolean` | `false` | Excludes the field from result mapping. Must still be placed on the field for the processor to skip it. |
-| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Overrides the `ResultSet` getter used to read this property. The enum's type string selects the getter (for example `STRING` generates `getString`). Applies to `SETTER`, `CONSTRUCTOR`, and `STATIC_FACTORY` mapping. `NONE` uses the getter selected from the declared field, constructor parameter, or factory parameter type. |
+| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Overrides the `ResultSet` getter used to read this property. The enum's type string selects the getter (for example `STRING` generates `getString`). Applies to `SETTER`, `BUILDER`, `CONSTRUCTOR`, and `STATIC_FACTORY` mapping. `NONE` uses the getter selected from the declared field, constructor parameter, factory parameter, or builder property type. |
 
 ## Where it applies
 
@@ -35,6 +35,16 @@ English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 - Without a matching setter, processing fails with a message telling you to create a setter or configure `@PropStrategy`.
 - Missing `@PropStrategy` on any declared field fails processing with `"@PropStrategy annotation must not be null"`.
 
+### Builder mapping (`BUILDER`)
+
+`BUILDER` maps columns to a builder API configured with [`@ResultBuildStrategy`](result-build-strategy.md). `@PropStrategy` is optional on the declared instance fields of the result class; when the annotation is omitted, the processor derives the builder setter from the field name and the configured prefix/suffix convention.
+
+- `ignore = true` skips the field from builder mapping.
+- A non-blank `value` specifies the exact builder setter method name and overrides the prefix/suffix convention.
+- `resultSetIndex` participates in index-mode selection with the same rules as setter mapping, except fields without `@PropStrategy` are still mapped and simply count as using name mode.
+- `typeCustomize` overrides the `ResultSet` getter for the mapped builder property.
+- Missing `@PropStrategy` does **not** fail processing for builder mapping.
+
 ### Constructor mapping (records and `CONSTRUCTOR` classes)
 
 `CONSTRUCTOR` maps columns to constructor parameters in declaration order, starting at column `1`. `@PropStrategy` is not required on constructor parameters; when present, only `typeCustomize` is used (to select the `ResultSet` getter). Other attributes are not used for constructor mapping. See [`@ResultBuildStrategy`](result-build-strategy.md).
@@ -46,8 +56,9 @@ English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 ### Column name versus index mode
 
 - **Name mode:** used when every declared field has `@PropStrategy` and at least one non-ignored field uses the default/omitted `resultSetIndex = -1`. All mapped fields then read columns by name; explicit indexes on other fields are ignored. Field names are converted from camelCase to snake_case (`createdAt` → `"created_at"`). Use SQL aliases when a column name does not match the field's snake_case name.
-- **Index mode:** active when every declared field has `@PropStrategy` and every non-ignored field has an explicit index other than `-1` (ignored fields may omit or use `-1`). The minimum index must be `1`, and the index set must cover a contiguous range from `1` through the maximum. Indexes are 1-based and validated only for range/coverage; duplicate indexes are not rejected by the processor, so avoid them.
-- Missing `@PropStrategy` on any declared field always fails processing (even if that field would be ignored), with `"@PropStrategy annotation must not be null"`.
+- **Index mode (setter):** active when every declared field has `@PropStrategy` and every non-ignored field has an explicit index other than `-1` (ignored fields may omit or use `-1`). The minimum index must be `1`, and the index set must cover a contiguous range from `1` through the maximum. Indexes are 1-based and validated only for range/coverage; duplicate indexes are not rejected by the processor, so avoid them.
+- **Index mode (builder):** active when every non-ignored mapped field has an explicit index other than `-1`; missing `@PropStrategy` on a field counts as not using an index. Validation of the minimum, contiguity, and 1-based indexes follows the same rules as setter mode.
+- Missing `@PropStrategy` on any declared field always fails processing for setter mapping (even if that field would be ignored), with `"@PropStrategy annotation must not be null"`. Builder mapping does not require the annotation.
 - Index-mode errors are reported during processing, for example when the minimum is not `1` or when a sequence has gaps.
 
 ## Examples
@@ -134,8 +145,8 @@ public class CategoryInsertedCustomSetterDTO {
 - `@PropStrategy` is used only for `@Query` read mapping; it does not configure `@Command` write parameters or generated-key mapping.
 - Fields inherited from a superclass are not scanned; only fields declared directly in the result class are processed.
 - In name mode, a `getter` is not read from the result set by property accessor; mapping is driven by the field name and configured setter method.
-- The processor does not validate custom setter existence/signature beyond method lookup for `value`; a wrong method signature surfaces as generated-source compilation failure.
-- **`typeCustomize` overrides getter selection only.** It selects the generated `ResultSet.get*` method for setter, constructor, and static factory mapping; it does not convert the read value. The selected getter must return a type assignable to the setter, constructor parameter, or factory parameter, otherwise generated source compilation fails. `@FullColumnMap` bypasses this attribute; `@ColumnMapRange` custom segments use their mapper instead of the selected getter.
+- For `SETTER`, the processor does not validate custom setter existence/signature beyond method lookup for `value`; a wrong method signature surfaces as generated-source compilation failure. For `BUILDER`, the processor validates the builder setter method's visibility, arity, fluent return type, and parameter compatibility at processing time.
+- **`typeCustomize` overrides getter selection only.** It selects the generated `ResultSet.get*` method for setter, builder, constructor, and static factory mapping; it does not convert the read value. The selected getter must return a type assignable to the setter, builder setter parameter, constructor parameter, or factory parameter, otherwise generated source compilation fails. `@FullColumnMap` bypasses this attribute; `@ColumnMapRange` custom segments use their mapper instead of the selected getter.
 - Boxed getters such as `Integer`/`Long` use `ResultSet.getInt`/`getLong`, so JDBC null handling follows the primitive getter; verify null behavior for your driver.
 
 ## Related

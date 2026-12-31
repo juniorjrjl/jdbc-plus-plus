@@ -3,6 +3,7 @@ package br.com.jdbcpp.processor.dto.method;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.parameter.ParamInfo;
+import br.com.jdbcpp.processor.dto.result.BuilderStrategyInfo;
 import br.com.jdbcpp.processor.dto.result.ConstructorStrategy;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
 import br.com.jdbcpp.processor.dto.result.SetterStrategy;
@@ -28,6 +29,8 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
     private final TypeMirror containerReturnTypeMirror;
     @Nullable
     private final String staticFactoryMethod;
+    @Nullable
+    private final BuilderStrategyInfo builderInfo;
 
     private SelectOptionalMethodInfo(final String name,
                                      final TypeMirror returnType,
@@ -43,12 +46,15 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
                                      final ResultBuildStrategyType strategyType,
                                      final TypeMirror containerReturnTypeMirror,
                                      @Nullable
-                                     final String staticFactoryMethod) {
+                                     final String staticFactoryMethod,
+                                     @Nullable
+                                     final BuilderStrategyInfo builderInfo) {
         super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.strategies = strategies;
         this.strategyType = strategyType;
         this.containerReturnTypeMirror = containerReturnTypeMirror;
         this.staticFactoryMethod = staticFactoryMethod;
+        this.builderInfo = builderInfo;
     }
 
     public ResultBuildStrategyType getStrategyType() {
@@ -74,6 +80,19 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
     @Nullable
     public String getStaticFactoryMethod() {
         return staticFactoryMethod;
+    }
+
+    @Nullable
+    public BuilderStrategyInfo getBuilderInfo() {
+        return builderInfo;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<SetterStrategy> getBuilderStrategies() {
+        if (strategyType != ResultBuildStrategyType.BUILDER) {
+            return List.of();
+        }
+        return (List<SetterStrategy>) (List<?>) strategies;
     }
 
     @SuppressWarnings("unchecked")
@@ -107,6 +126,8 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
         private TypeMirror containerReturnTypeMirror;
         @Nullable
         private String staticFactoryMethod;
+        @Nullable
+        private BuilderStrategyInfo builderInfo;
 
         public SelectOptionalMethodInfoBuilder(final MethodInfoBuilder baseBuilder) {
             this.name = baseBuilder.name;
@@ -145,6 +166,11 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
             return this;
         }
 
+        public SelectOptionalMethodInfoBuilder withBuilderInfo(@Nullable final BuilderStrategyInfo builderInfo) {
+            this.builderInfo = builderInfo;
+            return this;
+        }
+
         public SelectOptionalMethodInfo build() {
             return new SelectOptionalMethodInfo(
                     requireNonNull(name, "name is required"),
@@ -159,7 +185,8 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
                     strategies,
                     requireNonNull(strategyType, "strategyType is required"),
                     requireNonNull(containerReturnTypeMirror, "containerReturnTypeMirror is required"),
-                    staticFactoryMethod
+                    staticFactoryMethod,
+                    builderInfo
             );
         }
 

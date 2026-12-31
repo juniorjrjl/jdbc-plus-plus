@@ -16,6 +16,12 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  * Used to configure how properties in the result class should be populated from the query result set.
  * Can be applied to method parameters or fields in the result class.
  * </p>
+ * <p>
+ * For {@link ResultBuildStrategyType#SETTER}, every declared field of the result class must be
+ * annotated. For {@link ResultBuildStrategyType#BUILDER}, the annotation is optional on declared
+ * fields and customizes the derived builder property mapping when present. Constructor and
+ * static-factory mapping use parameter annotations only for getter customization.
+ * </p>
  */
 @Target({PARAMETER, FIELD})
 @Retention(SOURCE)
@@ -30,8 +36,14 @@ public @interface PropStrategy {
      * with the mapped result-set value instead of the default {@code setId(mappedValue)}
      * method.
      * </p>
+     * <p>
+     * When using {@link ResultBuildStrategyType#BUILDER}, this specifies the exact builder setter
+     * method name for the field, overriding the prefix/suffix convention configured by
+     * {@link br.com.jdbcpp.api.method.read.ResultBuildStrategy}.
+     * </p>
      *
-     * @return the custom setter method name, or empty string to use the default setter
+     * @return the custom setter or builder setter method name, or empty string to use the
+     *         default convention
      */
     String value() default "";
 
@@ -58,15 +70,16 @@ public @interface PropStrategy {
      * <p>
      * The selected {@link JDBCITypeConverterEnum} constant's
      * {@link JDBCITypeConverterEnum#getType() type string} selects the generated getter (for
-     * example {@code STRING} generates {@code getString(...)}) instead of the declared field or
-     * constructor parameter type. Applies to both setter and constructor result mapping.
+     * example {@code STRING} generates {@code getString(...)}) instead of the declared field,
+     * builder property, constructor parameter, or factory parameter type. Applies to setter,
+     * builder, constructor, and static-factory result mapping.
      * {@link JDBCITypeConverterEnum#NONE} (the default) keeps the getter selected from the
      * declared Java type.
      * </p>
      * <p>
      * The processor does not validate that the value returned by the selected getter is assignable
-     * to the setter or constructor parameter; an incompatible combination fails when the
-     * generated source is compiled.
+     * to the setter, builder setter, constructor, or factory parameter; an incompatible
+     * combination fails when the generated source is compiled.
      * </p>
      *
      * @return the enum constant selecting the JDBC getter, or {@link JDBCITypeConverterEnum#NONE}

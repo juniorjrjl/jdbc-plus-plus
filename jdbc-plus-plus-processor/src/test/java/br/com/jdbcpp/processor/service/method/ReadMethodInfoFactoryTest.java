@@ -5,6 +5,7 @@ import br.com.jdbcpp.processor.dto.method.MethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectOptionalMethodInfo;
+import br.com.jdbcpp.processor.dto.result.BuilderStrategyInfo;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
 import br.com.jdbcpp.processor.service.statement.StatementInfoFactory;
 import br.com.jdbcpp.processor.util.CollectionUtil;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.BUILDER;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.CONSTRUCTOR;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SETTER;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SIMPLE_RESULT;
@@ -63,6 +65,8 @@ class ReadMethodInfoFactoryTest {
     private BuildSetterStrategy buildSetterStrategy;
     @Mock
     private BuildStaticFactoryStrategy buildStaticFactoryStrategy;
+    @Mock
+    private BuildBuilderStrategy buildBuilderStrategy;
     @Mock
     private TypeUtil typeUtil;
     @Mock
@@ -198,7 +202,8 @@ class ReadMethodInfoFactoryTest {
                 .withClassPropertyMap(Map.of());
 
         when(typeUtil.isSimpleType(any())).thenReturn(false);
-        when(collectionUtil.isCollectionType(any())).thenReturn(false);
+        when(collectionUtil.isCollectionType(any())).thenAnswer(invocation ->
+                processingEnv.getTypeUtils().isSameType(invocation.getArgument(0), method.getReturnType()));
         when(typeUtil.isRecord(any())).thenReturn(false);
 
         final var strategies = List.<SelectReturnStrategy<?>>of();
@@ -432,6 +437,7 @@ class ReadMethodInfoFactoryTest {
                 .withClassPropertyMap(Map.of());
 
         when(typeUtil.isSimpleType(any())).thenReturn(false);
+        when(typeUtil.isOptionalType(any())).thenReturn(true);
         when(collectionUtil.isNotCollectionType(any())).thenReturn(true);
 
         try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
@@ -629,6 +635,107 @@ class ReadMethodInfoFactoryTest {
     }
 
     @Test
+    void shouldRouteExplicitBuilderStrategyOnRecord() throws Throwable {
+        final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
+        final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
+        final var nullReadException = processingEnv.getElementUtils().getTypeElement(Query.None.class.getCanonicalName()).asType();
+        final var factory = createFactory(sqlException, nullReadException, collection);
+
+        final var method = getMethod("findUserByIdWithBuilder");
+        final var query = requireNonNull(method.getAnnotation(Query.class));
+
+        final var builder = MethodInfo.builder()
+                .withName("findUserByIdWithBuilder")
+                .withParams(List.of())
+                .withClassPropertyMap(Map.of());
+
+        when(typeUtil.isSimpleType(any())).thenReturn(false);
+        when(collectionUtil.isCollectionType(any())).thenReturn(false);
+
+        final var info = new BuilderStrategyInfo("builder", "", "", "build");
+        final var strategies = List.<SelectReturnStrategy<?>>of();
+        when(buildBuilderStrategy.resolve(any(), any(), anyString()))
+                .thenReturn(new BuildBuilderStrategy.BuilderResolution(info, strategies));
+
+        try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
+            final var statementInfo = new br.com.jdbcpp.processor.dto.statement.StatementInfo(List.of("test"), List.of());
+            mockedFactory.when(() -> StatementInfoFactory.create(anyString())).thenReturn(statementInfo);
+
+            final var result = factory.create(builder, method, query, nullReadException);
+
+            assertThat(result).isInstanceOf(SelectNullableMethodInfo.class);
+            final var selectInfo = (SelectNullableMethodInfo) result;
+            assertThat(selectInfo.getStrategyType()).isEqualTo(BUILDER);
+            assertThat(selectInfo.getBuilderInfo()).isEqualTo(info);
+            assertThat(selectInfo.getBuilderStrategies()).isEqualTo(strategies);
+            assertThat(selectInfo.getConstructorStrategies()).isEmpty();
+            verify(buildBuilderStrategy).resolve(method.getReturnType(), info, "findUserByIdWithBuilder");
+        }
+    }
+
+    @Test
+    void shouldRejectBlankBuilderFactoryMethodName() throws Throwable {
+        final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
+        final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
+        final var nullReadException = processingEnv.getElementUtils().getTypeElement(Query.None.class.getCanonicalName()).asType();
+        final var factory = createFactory(sqlException, nullReadException, collection);
+
+        final var method = getMethod("findUserByIdWithBlankBuilderFactory");
+        final var query = requireNonNull(method.getAnnotation(Query.class));
+
+        final var builder = MethodInfo.builder()
+                .withName("findUserByIdWithBlankBuilderFactory")
+                .withParams(List.of())
+                .withClassPropertyMap(Map.of());
+
+        when(typeUtil.isSimpleType(any())).thenReturn(false);
+        when(collectionUtil.isCollectionType(any())).thenReturn(false);
+
+        try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
+            final var statementInfo = new br.com.jdbcpp.processor.dto.statement.StatementInfo(List.of("test"), List.of());
+            mockedFactory.when(() -> StatementInfoFactory.create(anyString())).thenReturn(statementInfo);
+
+            assertThatThrownBy(() -> factory.create(builder, method, query, nullReadException))
+                    .isInstanceOf(br.com.jdbcpp.processor.exception.InvalidSelectResultMappingException.class)
+                    .hasMessageContaining("findUserByIdWithBlankBuilderFactory")
+                    .hasMessageContaining("builderFactoryMethod");
+        }
+
+        verifyNoInteractions(buildBuilderStrategy);
+    }
+
+    @Test
+    void shouldRejectBlankBuilderTerminalMethodName() throws Throwable {
+        final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
+        final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
+        final var nullReadException = processingEnv.getElementUtils().getTypeElement(Query.None.class.getCanonicalName()).asType();
+        final var factory = createFactory(sqlException, nullReadException, collection);
+
+        final var method = getMethod("findUserByIdWithBlankBuilderTerminal");
+        final var query = requireNonNull(method.getAnnotation(Query.class));
+
+        final var builder = MethodInfo.builder()
+                .withName("findUserByIdWithBlankBuilderTerminal")
+                .withParams(List.of())
+                .withClassPropertyMap(Map.of());
+
+        when(typeUtil.isSimpleType(any())).thenReturn(false);
+        when(collectionUtil.isCollectionType(any())).thenReturn(false);
+
+        try (MockedStatic<StatementInfoFactory> mockedFactory = mockStatic(StatementInfoFactory.class)) {
+            final var statementInfo = new br.com.jdbcpp.processor.dto.statement.StatementInfo(List.of("test"), List.of());
+            mockedFactory.when(() -> StatementInfoFactory.create(anyString())).thenReturn(statementInfo);
+
+            assertThatThrownBy(() -> factory.create(builder, method, query, nullReadException))
+                    .isInstanceOf(br.com.jdbcpp.processor.exception.InvalidSelectResultMappingException.class)
+                    .hasMessageContaining("findUserByIdWithBlankBuilderTerminal")
+                    .hasMessageContaining("builderTerminalMethod");
+        }
+
+        verifyNoInteractions(buildBuilderStrategy);
+    }
+
+    @Test
     void shouldRejectBlankStaticFactoryMethodName() throws Throwable {
         final var sqlException = processingEnv.getElementUtils().getTypeElement(SQLException.class.getCanonicalName()).asType();
         final var collection = processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType();
@@ -738,6 +845,7 @@ class ReadMethodInfoFactoryTest {
                 buildConstructorStrategy,
                 buildSetterStrategy,
                 buildStaticFactoryStrategy,
+                buildBuilderStrategy,
                 typeUtil,
                 collectionUtil,
                 nullReadException,

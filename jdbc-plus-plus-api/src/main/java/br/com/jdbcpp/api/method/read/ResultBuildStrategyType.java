@@ -28,5 +28,25 @@ public enum ResultBuildStrategyType {
      * in the same way as constructor parameters.
      * </p>
      */
-    STATIC_FACTORY
+    STATIC_FACTORY,
+
+    /**
+     * Creates the result using a builder API exposed through the result class.
+     * <p>
+     * The builder is obtained through a static factory method on the result class, populated with
+     * one fluent setter method per mapped property, and completed through a terminal method that
+     * returns the result type. The method names are configured with
+     * {@link ResultBuildStrategy#builderFactoryMethod()},
+     * {@link ResultBuildStrategy#builderSetterPrefix()},
+     * {@link ResultBuildStrategy#builderSetterSuffix()}, and
+     * {@link ResultBuildStrategy#builderTerminalMethod()}.
+     * </p>
+     * <p>
+     * The strategy uses the Java compiler model and does not depend on a specific builder
+     * implementation or code-generation library. Properties are taken from the declared instance
+     * fields of the result class. {@link br.com.jdbcpp.api.output.PropStrategy} customizes those
+     * fields as it does for {@link #SETTER} mapping, but the annotation is optional for a builder.
+     * </p>
+     */
+    BUILDER
 }

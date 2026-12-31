@@ -12,17 +12,20 @@ public final class SelectResultSetDelegator {
     private final SelectResultSimpleResult simpleResult;
     private final SelectResultSimpleResultList simpleResultList;
     private final SelectResultUsingStaticFactory staticFactory;
+    private final SelectResultUsingBuilder builderResult;
 
     public SelectResultSetDelegator(final SelectResultUsingConstructor constructor,
                                     final SelectResultUsingSetter setter,
                                     final SelectResultSimpleResult simpleResult,
                                     final SelectResultSimpleResultList simpleResultList,
-                                    final SelectResultUsingStaticFactory staticFactory) {
+                                    final SelectResultUsingStaticFactory staticFactory,
+                                    final SelectResultUsingBuilder builderResult) {
         this.constructor = constructor;
         this.setter = setter;
         this.simpleResult = simpleResult;
         this.simpleResultList = simpleResultList;
         this.staticFactory = staticFactory;
+        this.builderResult = builderResult;
     }
 
     public void build(final ResultSetInfo resultSetInfo,
@@ -60,6 +63,15 @@ public final class SelectResultSetDelegator {
             case STATIC_FACTORY -> staticFactory.build(
                     resultSetInfo.getStaticFactoryStrategies(),
                     requireNonNull(resultSetInfo.getStaticFactoryMethod()),
+                    objectResultName,
+                    resultSetInfo.getReturnType(),
+                    resultSetVar,
+                    builder,
+                    resultSetInfo.getOperationCustomize()
+            );
+            case BUILDER -> builderResult.build(
+                    resultSetInfo.getBuilderStrategies(),
+                    requireNonNull(resultSetInfo.getBuilderInfo()),
                     objectResultName,
                     resultSetInfo.getReturnType(),
                     resultSetVar,

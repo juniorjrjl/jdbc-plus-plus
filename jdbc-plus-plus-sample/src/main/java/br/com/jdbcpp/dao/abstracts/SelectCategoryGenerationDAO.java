@@ -6,6 +6,8 @@ import br.com.jdbcpp.api.method.customize.ColumnMapRange;
 import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+import br.com.jdbcpp.dto.category.select.CategoryBuilderClassDTO;
+import br.com.jdbcpp.dto.category.select.CategoryCustomBuilderClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomSetterClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomTypeClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomTypeRecordDTO;
@@ -33,6 +35,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.BUILDER;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.CONSTRUCTOR;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SETTER;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.STATIC_FACTORY;
@@ -322,6 +325,74 @@ public abstract class SelectCategoryGenerationDAO {
              WHERE name = :name:
             """)
     public abstract CategoryCustomTypeRecordDTO findCustomTypeRecordByName(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(BUILDER)
+    public abstract CategoryBuilderClassDTO findClassByNameWithBuilder(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(BUILDER)
+    public abstract Optional<CategoryBuilderClassDTO> findOptionalClassByNameWithBuilder(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             ORDER BY id
+            """)
+    @ResultBuildStrategy(BUILDER)
+    public abstract List<CategoryBuilderClassDTO> findAllClassesWithBuilder() throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(
+            value = BUILDER,
+            builderFactoryMethod = "newBuilder",
+            builderSetterPrefix = "with",
+            builderSetterSuffix = "Value",
+            builderTerminalMethod = "create"
+    )
+    public abstract CategoryCustomBuilderClassDTO findClassByNameWithCustomBuilder(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             ORDER BY id
+            """)
+    @ResultBuildStrategy(BUILDER)
+    @ColumnMapRange(value = "toLowerCaseName", start = 2, end = 2)
+    @ColumnMapRange(value = "toOffsetDateTime", start = 4, end = 5)
+    public abstract List<CategoryBuilderClassDTO> findAllClassesWithBuilderAndColumnMapRange() throws SQLException;
 
     @Query(value = """
             SELECT id,

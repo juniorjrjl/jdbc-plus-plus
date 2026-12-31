@@ -20,6 +20,7 @@ import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimple
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimpleResultList;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingConstructor;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingSetter;
+import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingBuilder;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingStaticFactory;
 import br.com.jdbcpp.processor.service.dao.statement.PrepareStatement;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
@@ -460,7 +461,8 @@ class SelectCollectionMethodGeneratorTest {
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
                 new SelectResultSimpleResultList(),
-                new SelectResultUsingStaticFactory()
+                new SelectResultUsingStaticFactory(),
+                new SelectResultUsingBuilder()
         );
         final var collectionUtil = new CollectionUtil(processingEnv.getTypeUtils());
         return new SelectCollectionMethodGenerator(

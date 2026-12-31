@@ -6,7 +6,7 @@ English | [Português - Brasil](../../pt-BR/annotations/result-build-strategy.md
 
 ## Purpose
 
-`br.com.jdbcpp.api.method.read.ResultBuildStrategy` configures how `@Query` results are built: by constructor, by setters, by a static factory method, or as a simple value, and which concrete collection implementation is used for collection return types.
+`br.com.jdbcpp.api.method.read.ResultBuildStrategy` configures how `@Query` results are built: by constructor, by setters, by builder API, by a static factory method, or as a simple value, and which concrete collection implementation is used for collection return types.
 
 - `@Retention(SOURCE)`
 - `@Target(METHOD)` — applies only to `@Query` methods.
@@ -15,8 +15,12 @@ English | [Português - Brasil](../../pt-BR/annotations/result-build-strategy.md
 
 | Attribute | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `value` | `ResultBuildStrategyType` | required (no default) | Mapping strategy: `CONSTRUCTOR`, `SETTER`, `STATIC_FACTORY`, or `SIMPLE_RESULT`. |
+| `value` | `ResultBuildStrategyType` | required (no default) | Mapping strategy: `CONSTRUCTOR`, `SETTER`, `STATIC_FACTORY`, `BUILDER`, or `SIMPLE_RESULT`. |
 | `factoryMethod` | `String` | `""` | Name of the public static factory method used when `value` is `STATIC_FACTORY`. Required for that strategy; blank values are rejected. Ignored for other strategies. |
+| `builderFactoryMethod` | `String` | `"builder"` | Name of the public static builder factory method on the result class used when `value` is `BUILDER`. Blank values are rejected. Ignored for other strategies. |
+| `builderSetterPrefix` | `String` | `""` | Prefix for derived builder setter names when `value` is `BUILDER`. Ignored for other strategies. |
+| `builderSetterSuffix` | `String` | `""` | Suffix for derived builder setter names when `value` is `BUILDER`. Ignored for other strategies. |
+| `builderTerminalMethod` | `String` | `"build"` | Name of the public zero-argument builder terminal method returning the result when `value` is `BUILDER`. Blank values are rejected. Ignored for other strategies. |
 | `collectionImplementationResult` | `Class<? extends Collection>` | `Collection.class` | Concrete collection implementation for collection-returning query methods. |
 
 ### `value` — `ResultBuildStrategyType`
@@ -26,13 +30,15 @@ English | [Português - Brasil](../../pt-BR/annotations/result-build-strategy.md
 | `CONSTRUCTOR` | Instantiates the result class using a public constructor and passes result-set values as constructor arguments. |
 | `SETTER` | Instantiates the result class with its no-arg constructor and calls setter methods for each mapped field. |
 | `STATIC_FACTORY` | Creates the result by calling the configured public static factory method declared on the result class, passing result-set values as factory arguments. |
+| `BUILDER` | Obtains a builder from the result class, calls one fluent setter per mapped property, and calls the terminal method to create the result. |
 | `SIMPLE_RESULT` | Treats the result as a single simple value rather than a result class. |
 
 #### Default selection
 
-- **Records** use `CONSTRUCTOR` mapping by default. Explicit `STATIC_FACTORY` is honored for records; other explicit `value` settings are ignored for records because record detection otherwise selects `CONSTRUCTOR`.
-- **Classes** use the annotation's `value` when present; otherwise they default to `SETTER`. Explicit `SIMPLE_RESULT` on a non-record class routes directly to simple-result handling without building constructor, factory, or setter strategies.
+- **Records** use `CONSTRUCTOR` mapping by default. Explicit `STATIC_FACTORY` and `BUILDER` are honored for records; other explicit `value` settings are ignored for records because record detection otherwise selects `CONSTRUCTOR`.
+- **Classes** use the annotation's `value` when present; otherwise they default to `SETTER`. Explicit `SIMPLE_RESULT` on a non-record class routes directly to simple-result handling without building constructor, factory, setter, or builder strategies.
 - **Static factory** requires explicit `value = STATIC_FACTORY` and a non-blank `factoryMethod`. It can be used with classes and records.
+- **Builder** requires explicit `value = BUILDER`. It can be used with classes and records that expose a compatible builder API.
 - **Simple/scalar types** (primitives, wrappers, `String`, `BigDecimal`, `BigInteger`, `java.util.Date`, `UUID`, temporal types, and enums) are treated as simple results automatically. `@ResultBuildStrategy` is not required and does not change that path.
 - Collections of simple elements are also handled as simple results.
 - `@FullColumnMap` bypasses `@ResultBuildStrategy` completely.
@@ -93,6 +99,62 @@ public record CategoryStaticFactoryDTO(long id, String name) {
 CategoryStaticFactoryDTO findClassByIdWithStaticFactory(long id) throws SQLException;
 ```
 
+Builder strategy with default conventions (`builder`, property-name setters, `build`):
+
+```java
+public class CategoryBuilderDTO {
+    private long id;
+    private String name;
+
+    private CategoryBuilderDTO(Builder builder) { ... }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private long id;
+        private String name;
+
+        public Builder id(long id) { this.id = id; return this; }
+        public Builder name(String name) { this.name = name; return this; }
+        public CategoryBuilderDTO build() { ... }
+    }
+}
+
+@Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+@ResultBuildStrategy(BUILDER)
+CategoryBuilderDTO findBuilderById(long id) throws SQLException;
+```
+
+Builder strategy with custom conventions and a per-field override:
+
+```java
+public class CategoryCustomBuilderDTO {
+    private long id;
+    @PropStrategy(value = "customName")
+    private String name;
+
+    public static CustomBuilder newBuilder() { ... }
+
+    public static class CustomBuilder {
+        public CustomBuilder withIdValue(long id) { ... }
+        public CustomBuilder customName(String name) { ... }
+        public CategoryCustomBuilderDTO create() { ... }
+    }
+}
+
+@Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+@ResultBuildStrategy(
+        value = BUILDER,
+        builderFactoryMethod = "newBuilder",
+        builderSetterPrefix = "with",
+        builderSetterSuffix = "Value",
+        builderTerminalMethod = "create"
+)
+CategoryCustomBuilderDTO findCustomBuilderById(long id) throws SQLException;
+```
+
 ## Strategy behavior details
 
 ### CONSTRUCTOR
@@ -119,6 +181,23 @@ CategoryStaticFactoryDTO findClassByIdWithStaticFactory(long id) throws SQLExcep
 - Non-ignored fields need a public setter: custom method from `PropStrategy.value()`, `set<FieldName>(fieldType)`, or fallback method named exactly as the field with matching parameter type.
 - By default columns are read by name, converting the field name from camelCase to snake_case (`createdAt` → `"created_at"`). If index-based access is enabled, all mappings use 1-based sequential column indexes instead. See [`@PropStrategy`](prop-strategy.md) for the exact index-mode rules.
 
+### BUILDER
+
+- Builder mapping is explicit via `value = BUILDER`; `@ResultBuildStrategy` on the `@Query` method is required to select it.
+- The result type must be a declared class or record without unresolved type variables or wildcards.
+- Properties come from **declared non-static instance fields** of the result class; inherited fields are not scanned. At least one declared non-static field must exist (an empty class fails processing). Fields annotated with `@PropStrategy(ignore = true)` are skipped.
+- `@PropStrategy` is **optional** on target fields. When present, `ignore`, `typeCustomize`, `resultSetIndex`, and a non-blank `value` apply as they do for builder mapping; a non-blank `value` specifies the exact builder setter method name and overrides the prefix/suffix convention.
+- The configured factory method (`builderFactoryMethod`, default `builder`) must exist exactly once on the result class, be `public static` and non-abstract, have no parameters, and return a public builder type. Generic factory methods are supported when they declare the same number and order of type parameters as the parameterized result type; generated code supplies explicit type arguments.
+- The builder type is resolved from the factory return type (substituting generic target type arguments). It must be a public declared type with no unresolved type variables or wildcards. Its type parameters, if any, must be fully parameterized.
+- The terminal method (`builderTerminalMethod`, default `build`) must have exactly one valid public, non-static, non-abstract, zero-parameter method with that name, and it must return the result type or a type assignable to it.
+- For each mapped field the processor looks up a builder setter by name:
+  - blank `@PropStrategy.value()`: `propertyName + suffix` when `builderSetterPrefix` is empty, otherwise `prefix + capitalize(propertyName) + suffix`;
+  - non-blank `@PropStrategy.value()`: that exact method name.
+- A builder setter must be a `public`, non-static, non-abstract instance method with one parameter that returns the builder type (or a type assignable to it). The parameter type must be compatible with the mapped field type (boxing allowed) unless `@PropStrategy(typeCustomize = ...)` overrides the getter type. Missing setters, incompatible signatures, and multiple compatible overloads fail processing.
+- Column naming and index mode follow the same rules as setter mapping over non-ignored declared fields: by default read columns by name (camelCase field name to snake_case); index mode activates when every mapped field has an explicit `resultSetIndex` other than `-1`, requires minimum index `1`, and requires contiguous coverage of `1..max`.
+- Generated code reads mapped values into local variables and then produces the result through one chained builder expression ending in the terminal method. Builder APIs may be hand-written or generated by another compile-time tool that is visible to `javac`; this library adds no dependency on any builder library.
+- `@ColumnMapRange` positions correspond to the mapped builder properties in declaration order (ignored fields excluded). `@FullColumnMap` bypasses builder mapping.
+
 ### SIMPLE_RESULT
 
 - The processor selects simple-result handling automatically for simple/scalar return types and collections of simple elements.
@@ -127,17 +206,18 @@ CategoryStaticFactoryDTO findClassByIdWithStaticFactory(long id) throws SQLExcep
 - `Optional<T>` of a simple type returns `Optional.of(value)` when a row exists and `Optional.empty()` otherwise.
 - A collection of simple elements loops over the rows, reads column `1` for each row, adds the value to the collection, and returns an empty collection when there are no rows.
 - Explicit `@ResultBuildStrategy(SIMPLE_RESULT)` on a non-record class forces the simple-result path without building constructor, factory, or setter strategies, so `@PropStrategy`, setter, and no-arg-constructor requirements do not apply. For a class result type, reading uses `ResultSet.getObject(1, Type.class)`, which depends on driver support.
-- Records use `CONSTRUCTOR` for `SIMPLE_RESULT`, `SETTER`, and omitted strategies; only explicit `STATIC_FACTORY` overrides record constructor mapping. `SIMPLE_RESULT` on a record has no effect.
+- Records use `CONSTRUCTOR` for `SIMPLE_RESULT`, `SETTER`, and omitted strategies; explicit `STATIC_FACTORY` and `BUILDER` override record constructor mapping. `SIMPLE_RESULT` on a record has no effect.
 - `@FullColumnMap` bypasses simple-result handling.
 
 ## Details and limitations
 
 - `@ResultBuildStrategy` is read only for `@Query`; putting it on `@Command` has no documented effect.
 - The processor does not validate that `collectionImplementationResult` is assignable to the declared collection interface; an incompatible class fails when generated code compiles.
-- Records default to `CONSTRUCTOR` because record detection takes precedence over explicit `SETTER` and `SIMPLE_RESULT`; explicit `STATIC_FACTORY` is honored for records, and the collection implementation is still used.
+- Records default to `CONSTRUCTOR` because record detection takes precedence over explicit `SETTER` and `SIMPLE_RESULT`; explicit `STATIC_FACTORY` and `BUILDER` are honored for records, and the collection implementation is still used.
 - Full-column mapping (`@FullColumnMap`) overrides the whole result mapping and bypasses this annotation.
 - For column-by-name mapping, SQL aliases can make fields whose camelCase name does not directly convert to a SQL column name (the sample uses `SELECT id AS category_id, ...` for an indexed DTO, and standard camelCase→snake_case for field-based mapping).
-- Missing public setters/no-arg constructors, multiple public constructors, missing constructor parameters, or missing/invalid static factory methods produce annotation-processing errors, not runtime errors.
+- Missing public setters/no-arg constructors, multiple public constructors, missing constructor parameters, missing/invalid static factory methods, or missing/invalid builder factory, builder setters, or terminal methods produce annotation-processing errors, not runtime errors.
+- Builder discovery uses only the Java compiler model (`javax.lang.model`); Lombok annotations or any specific builder-generation library are not required or referenced by generated code.
 
 ## Related
 

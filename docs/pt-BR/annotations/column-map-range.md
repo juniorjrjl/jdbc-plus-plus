@@ -34,11 +34,12 @@ As faixas referem-se a **posições de estratégia de mapeamento**, não diretam
 - No mapeamento `CONSTRUCTOR`, as estratégias são os parâmetros do construtor na ordem de declaração; posições `1..n` correspondem aos argumentos do construtor.
 - No mapeamento `STATIC_FACTORY`, as estratégias são os parâmetros do método de fábrica na ordem de declaração; posições `1..n` correspondem aos argumentos da fábrica.
 - No mapeamento `SETTER`, as estratégias são os campos não ignorados na ordem processada; as posições correspondem a essas estratégias de mapeamento.
+- No mapeamento `BUILDER`, as estratégias são os campos declarados não ignorados na ordem de declaração; as posições correspondem a essas propriedades mapeadas do builder.
 - As faixas são ordenadas por `start` antes do planejamento. Cada faixa exige `start >= 1`, `end >= start`, nenhuma sobreposição com faixa anterior (`start > previousEnd`) e `end <=` quantidade de estratégias. Violações lançam `IllegalArgumentException` durante o processamento de anotações.
 - Para cada posição coberta por uma faixa (`start` até `end`, inclusive), o código gerado chama o mapeador uma vez com `(ResultSet, position)`, onde `position` é a posição de mapeamento baseada em 1 (`strategyIndex + 1`).
 - No mapeamento `CONSTRUCTOR`, o resultado de cada chamada ao mapeador é passado como o argumento do construtor para sua posição de estratégia correspondente. Todo parâmetro do construtor continua recebendo um argumento.
 - No mapeamento `STATIC_FACTORY`, o resultado de cada chamada ao mapeador é passado como o argumento do método de fábrica para sua posição de estratégia correspondente.
-- No mapeamento `SETTER`, o resultado de cada chamada ao mapeador é guardado em uma variável local `rs...` e passado ao setter da posição de estratégia correspondente.
+- Nos mapeamentos `SETTER` e `BUILDER`, o resultado de cada chamada ao mapeador é guardado em uma variável local `rs...` e passado ao setter correspondente (ou setter do builder) na cadeia gerada.
 - O mapeador recebe o índice da posição de mapeamento, não um nome explícito de coluna nem o `resultSetIndex` personalizado de uma estratégia. No caso comum em que as estratégias seguem a ordem das colunas selecionadas, posição e índice JDBC de coluna coincidem. Em geral o mapeador lê a linha atual com `rs.get*(columnIndex)`.
 - O mapeamento de resultado não usa nem modifica a variável `paramIndex` de vinculação do statement, então `@ColumnMapRange` funciona tanto em consultas com parâmetros quanto sem parâmetros.
 - `@ColumnMapRange` é ignorada na geração de resultado simples e em `@FullColumnMap` (a anotação não pode ser combinada com `@FullColumnMap`; o processamento rejeita a combinação).

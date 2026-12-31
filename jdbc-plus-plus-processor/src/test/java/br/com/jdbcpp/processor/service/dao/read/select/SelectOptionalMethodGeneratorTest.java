@@ -20,6 +20,7 @@ import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimple
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimpleResultList;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingConstructor;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingSetter;
+import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingBuilder;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingStaticFactory;
 import br.com.jdbcpp.processor.service.dao.statement.PrepareStatement;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
@@ -342,7 +343,8 @@ class SelectOptionalMethodGeneratorTest {
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
                 new SelectResultSimpleResultList(),
-                new SelectResultUsingStaticFactory()
+                new SelectResultUsingStaticFactory(),
+                new SelectResultUsingBuilder()
         );
         return new SelectOptionalMethodGenerator(delegator, statementBuilder, type(SQLException.class));
     }

@@ -3,6 +3,7 @@ package br.com.jdbcpp.processor.dto.method;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
 import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.parameter.ParamInfo;
+import br.com.jdbcpp.processor.dto.result.BuilderStrategyInfo;
 import br.com.jdbcpp.processor.dto.result.ConstructorStrategy;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
 import br.com.jdbcpp.processor.dto.result.SetterStrategy;
@@ -27,6 +28,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
     private final ResultBuildStrategyType strategyType;
     @Nullable
     private final String staticFactoryMethod;
+    @Nullable
+    private final BuilderStrategyInfo builderInfo;
 
     private SelectNullableMethodInfo(final String name,
                                      final TypeMirror returnType,
@@ -41,11 +44,14 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
                                      final OperationCustomize operationCustomize,
                                      final ResultBuildStrategyType strategyType,
                                      @Nullable
-                                     final String staticFactoryMethod) {
+                                     final String staticFactoryMethod,
+                                     @Nullable
+                                     final BuilderStrategyInfo builderInfo) {
         super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.strategies = strategies;
         this.strategyType = strategyType;
         this.staticFactoryMethod = staticFactoryMethod;
+        this.builderInfo = builderInfo;
     }
 
     public ResultBuildStrategyType getStrategyType() {
@@ -73,6 +79,19 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
         return staticFactoryMethod;
     }
 
+    @Nullable
+    public BuilderStrategyInfo getBuilderInfo() {
+        return builderInfo;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<SetterStrategy> getBuilderStrategies() {
+        if (strategyType != ResultBuildStrategyType.BUILDER) {
+            return List.of();
+        }
+        return (List<SetterStrategy>) (List<?>) strategies;
+    }
+
     @SuppressWarnings("unchecked")
     public List<SetterStrategy> getSetterStrategies() {
         if (strategyType != ResultBuildStrategyType.SETTER) {
@@ -97,6 +116,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
         private ResultBuildStrategyType strategyType;
         @Nullable
         private String staticFactoryMethod;
+        @Nullable
+        private BuilderStrategyInfo builderInfo;
 
         public SelectNullableMethodInfoBuilder(final MethodInfoBuilder baseBuilder) {
             this.name = baseBuilder.name;
@@ -130,6 +151,11 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
             return this;
         }
 
+        public SelectNullableMethodInfoBuilder withBuilderInfo(@Nullable final BuilderStrategyInfo builderInfo) {
+            this.builderInfo = builderInfo;
+            return this;
+        }
+
         public SelectNullableMethodInfo build() {
             return new SelectNullableMethodInfo(
                     requireNonNull(name, "name is required"),
@@ -143,7 +169,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
                     isNull(annotations) ? Collections.emptyList() : annotations,
                     operationCustomize,
                     requireNonNull(strategyType, "strategyType is required"),
-                    staticFactoryMethod
+                    staticFactoryMethod,
+                    builderInfo
             );
         }
 

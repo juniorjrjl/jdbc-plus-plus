@@ -5,6 +5,7 @@ import br.com.jdbcpp.dao.interfaces.InsertCategoryDAOImpl;
 import br.com.jdbcpp.dao.interfaces.SelectCategoryGenerationDAO;
 import br.com.jdbcpp.dao.interfaces.SelectCategoryGenerationDAOImpl;
 import br.com.jdbcpp.dto.category.CategoryTypeEnum;
+import br.com.jdbcpp.dto.category.select.CategoryBuilderClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomSetterClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryFilterClass;
 import br.com.jdbcpp.dto.category.select.CategoryFilterMappedClass;
@@ -491,6 +492,93 @@ abstract class SelectInterfaceTest {
     }
 
     @Test
+    void selectClassUsingBuilder() throws SQLException {
+        final var categoryType = CategoryTypeEnum.TECHNOLOGY;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findClassByNameWithBuilder(categoryType.name());
+
+        assertBuilderClass(actual, categoryType);
+        assertThat(actual.getId()).isEqualTo(id);
+        assertThat(selectCategoryDAO.findClassByNameWithBuilder(categoryType.name() + "-missing"))
+                .isNull();
+    }
+
+    @Test
+    void selectOptionalClassUsingBuilder() throws SQLException {
+        final var categoryType = CategoryTypeEnum.HEALTH;
+        insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findOptionalClassByNameWithBuilder(categoryType.name());
+
+        assertThat(actual).isPresent()
+                .hasValueSatisfying(category -> assertBuilderClass(category, categoryType));
+        assertThat(selectCategoryDAO.findOptionalClassByNameWithBuilder(categoryType.name() + "-missing"))
+                .isEmpty();
+    }
+
+    @Test
+    void selectAllClassesUsingBuilder() throws SQLException {
+        final var firstType = CategoryTypeEnum.ELECTRONIC;
+        final var secondType = CategoryTypeEnum.FURNITURE;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllClassesWithBuilder();
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategoryBuilderClassDTO::getName)
+                .containsExactlyInAnyOrder(firstType.name(), secondType.name());
+        assertThat(actual).allSatisfy(category -> {
+            assertThat(category.getId()).isPositive();
+            assertThat(category.getPriority()).isNotNull();
+            assertThat(category.getCreatedAt()).isNotNull();
+            assertThat(category.getUpdatedAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void selectClassUsingCustomBuilderConfiguration() throws SQLException {
+        final var categoryType = CategoryTypeEnum.FURNITURE;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findClassByNameWithCustomBuilder(categoryType.name());
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getId()).isEqualTo(id);
+        assertThat(actual.getName()).isEqualTo(categoryType.name());
+        assertThat(actual.getPriority()).isEqualTo((long) categoryType.ordinal());
+        assertThat(actual.getCreatedAt()).isNotNull();
+        assertThat(actual.getUpdatedAt()).isNotNull();
+        assertThat(actual.getIgnored()).isEqualTo("not-mapped");
+    }
+
+    @Test
+    void selectAllClassesUsingBuilderAndColumnMapRange() throws SQLException {
+        final var firstType = CategoryTypeEnum.TECHNOLOGY;
+        final var secondType = CategoryTypeEnum.HEALTH;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllClassesWithBuilderAndColumnMapRange();
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategoryBuilderClassDTO::getName)
+                .containsExactlyInAnyOrder(
+                        firstType.name().toLowerCase(Locale.ROOT),
+                        secondType.name().toLowerCase(Locale.ROOT)
+                );
+        assertThat(actual).allSatisfy(category -> {
+            assertThat(category.getId()).isPositive();
+            assertThat(category.getPriority()).isNotNull();
+            assertThat(category.getCreatedAt()).isNotNull();
+            assertThat(category.getUpdatedAt()).isNotNull();
+        });
+    }
+
+    @Test
     void selectClassUsingStaticFactory() throws SQLException {
         final var categoryType = CategoryTypeEnum.TECHNOLOGY;
         final var id = insertCategory(categoryType);
@@ -737,6 +825,16 @@ abstract class SelectInterfaceTest {
 
     private static void assertCustomSetterClass(final CategoryCustomSetterClassDTO actual,
                                                 final CategoryTypeEnum expected) {
+        assertThat(actual).isNotNull();
+        assertThat(actual.getId()).isPositive();
+        assertThat(actual.getName()).isEqualTo(expected.name());
+        assertThat(actual.getPriority()).isEqualTo((long) expected.ordinal());
+        assertThat(actual.getCreatedAt()).isNotNull();
+        assertThat(actual.getUpdatedAt()).isNotNull();
+    }
+
+    private static void assertBuilderClass(final CategoryBuilderClassDTO actual,
+                                           final CategoryTypeEnum expected) {
         assertThat(actual).isNotNull();
         assertThat(actual.getId()).isPositive();
         assertThat(actual.getName()).isEqualTo(expected.name());

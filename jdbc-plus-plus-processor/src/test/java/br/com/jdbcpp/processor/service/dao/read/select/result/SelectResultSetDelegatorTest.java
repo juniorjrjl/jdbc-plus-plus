@@ -7,6 +7,7 @@ import br.com.jdbcpp.processor.dto.method.QueryType;
 import br.com.jdbcpp.processor.dto.method.customization.OperationCustomize;
 import br.com.jdbcpp.processor.dto.method.SelectCollectionMethodInfo;
 import br.com.jdbcpp.processor.dto.method.SelectNullableMethodInfo;
+import br.com.jdbcpp.processor.dto.result.BuilderStrategyInfo;
 import br.com.jdbcpp.processor.dto.result.ConstructorStrategy;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
 import br.com.jdbcpp.processor.dto.result.SetterStrategy;
@@ -125,6 +126,75 @@ class SelectResultSetDelegatorTest {
     }
 
     @Test
+    void shouldDelegateBuilderStrategy() {
+        final var strategy = new SetterStrategy(
+                "id",
+                null,
+                "id",
+                type(String.class),
+                ParamKind.JAVA_TYPE,
+                List.of(),
+                null,
+                null
+        );
+        final var resultSetInfo = nullableMethodWithBuilder(
+                ResultBuildStrategyType.BUILDER,
+                List.<SelectReturnStrategy<?>>of(strategy),
+                type("com.example.SelectResultSetDelegatorTest.User")
+        );
+        final var methodBuilder = methodBuilder();
+
+        createDelegator().build(resultSetInfo, "model", "rs", methodBuilder);
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var rsId = rs.getString("id");
+                  final var model = com.example.SelectResultSetDelegatorTest.User.builder()
+                          .id(rsId)
+                          .build();
+                }
+                """);
+    }
+
+    @Test
+    void shouldBypassBuilderStrategyWithFullColumnMap() {
+        final var operationCustomize = new OperationCustomize(null, null, "mapUser", List.of(), List.of());
+        final var resultSetInfo = nullableMethod(
+                ResultBuildStrategyType.BUILDER,
+                List.of(),
+                type("com.example.SelectResultSetDelegatorTest.User"),
+                operationCustomize
+        );
+        final var methodBuilder = methodBuilder();
+
+        createDelegator().build(resultSetInfo, "model", "rs", methodBuilder);
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var model = mapUser(rs);
+                }
+                """);
+    }
+
+    private SelectNullableMethodInfo nullableMethodWithBuilder(
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies,
+            final TypeMirror returnType) {
+        final SelectNullableMethodInfo.SelectNullableMethodInfoBuilder builder = MethodInfo.builder()
+                .withName("selectUser")
+                .withReturnType(returnType)
+                .withStatement(new StatementInfo(List.of("SELECT id FROM users"), List.of()))
+                .withPackException(type(SQLException.class))
+                .withAnnotations(List.of())
+                .asReadType(QueryType.NULLABLE);
+        return builder
+                .withStrategyType(strategyType)
+                .withStrategies(strategies)
+                .withBuilderInfo(new BuilderStrategyInfo("builder", "", "", "build"))
+                .build();
+    }
+
+    @Test
     void shouldDelegateSimpleResultWithoutContainer() {
         final var resultSetInfo = nullableMethod(
                 ResultBuildStrategyType.SIMPLE_RESULT,
@@ -202,7 +272,8 @@ class SelectResultSetDelegatorTest {
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
                 new SelectResultSimpleResultList(),
-                new SelectResultUsingStaticFactory()
+                new SelectResultUsingStaticFactory(),
+                new SelectResultUsingBuilder()
         );
     }
 

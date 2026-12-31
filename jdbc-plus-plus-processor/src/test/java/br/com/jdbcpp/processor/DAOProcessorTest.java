@@ -1,6 +1,7 @@
 package br.com.jdbcpp.processor;
 
 import com.google.testing.compile.JavaFileObjects;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -11,6 +12,127 @@ import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
 
 class DAOProcessorTest {
+
+    @Test
+    void shouldCompileGeneratedDaoUsingManualBuilder() {
+        final var source = """
+                package com.example;
+
+                import br.com.jdbcpp.api.DAO;
+                import br.com.jdbcpp.api.method.read.Query;
+                import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                class Result {
+                    private Long id;
+                    private String name;
+
+                    private Result() {
+                    }
+
+                    public static Builder builder() {
+                        return new Builder();
+                    }
+
+                    public static class Builder {
+                        private Long id;
+                        private String name;
+
+                        public Builder id(Long id) {
+                            this.id = id;
+                            return this;
+                        }
+
+                        public Builder name(String name) {
+                            this.name = name;
+                            return this;
+                        }
+
+                        public Result build() {
+                            final var result = new Result();
+                            result.id = id;
+                            result.name = name;
+                            return result;
+                        }
+                    }
+                }
+
+                @DAO
+                public interface ValidDAO {
+                    @Query("SELECT id, name FROM results")
+                    @ResultBuildStrategy(ResultBuildStrategyType.BUILDER)
+                    Result find() throws java.sql.SQLException;
+                }
+                """;
+
+        final var compilation = javac()
+                .withProcessors(new DAOProcessor())
+                .compile(JavaFileObjects.forSourceString("com.example.ValidDAO", source));
+
+        assertThat(compilation).succeeded();
+        final var generated = assertThat(compilation)
+                .generatedSourceFile("com.example.ValidDAOImpl")
+                .contentsAsUtf8String();
+        generated.contains(".builder()");
+        generated.contains(".id(rsId)");
+        generated.contains(".name(rsName)");
+        generated.contains(".build()");
+    }
+
+    @Test
+    void shouldCompileGeneratedDaoUsingGenericBuilder() {
+        final var source = """
+                package com.example;
+
+                import br.com.jdbcpp.api.DAO;
+                import br.com.jdbcpp.api.method.read.Query;
+                import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                class Box<T> {
+                    private T value;
+
+                    private Box() {
+                    }
+
+                    public static <T> Builder<T> builder() {
+                        return new Builder<T>();
+                    }
+
+                    public static class Builder<T> {
+                        private T value;
+
+                        public Builder<T> value(T value) {
+                            this.value = value;
+                            return this;
+                        }
+
+                        public Box<T> build() {
+                            final var box = new Box<T>();
+                            box.value = value;
+                            return box;
+                        }
+                    }
+                }
+
+                @DAO
+                public interface GenericDAO {
+                    @Query("SELECT value FROM boxes WHERE id = :id:")
+                    @ResultBuildStrategy(ResultBuildStrategyType.BUILDER)
+                    Box<String> find(String id) throws java.sql.SQLException;
+                }
+                """;
+
+        final var compilation = javac()
+                .withProcessors(new DAOProcessor())
+                .compile(JavaFileObjects.forSourceString("com.example.GenericDAO", source));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation)
+                .generatedSourceFile("com.example.GenericDAOImpl")
+                .contentsAsUtf8String()
+                .contains("Box.<String>builder()");
+    }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidDaoSources")
@@ -169,6 +291,78 @@ class DAOProcessorTest {
                         }
                         """,
                         "For use static factory strategy with method find, @ResultBuildStrategy.factoryMethod must not be blank"
+                ),
+                Arguments.of(
+                        "invalid builder mapping",
+                        """
+                        package com.example;
+
+                        import br.com.jdbcpp.api.DAO;
+                        import br.com.jdbcpp.api.method.read.Query;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                        class Result {
+                            private Long id;
+                            private Result() {}
+                        }
+
+                        @DAO
+                        public interface InvalidDAO {
+                            @Query("SELECT 1")
+                            @ResultBuildStrategy(ResultBuildStrategyType.BUILDER)
+                            Result find();
+                        }
+                        """,
+                        "For use builder strategy with method find, a class com.example.Result must have a public static builder factory method named builder"
+                ),
+                Arguments.of(
+                        "builder mapping with blank factory method name",
+                        """
+                        package com.example;
+
+                        import br.com.jdbcpp.api.DAO;
+                        import br.com.jdbcpp.api.method.read.Query;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                        class Result {
+                            private Long id;
+                            private Result() {}
+                        }
+
+                        @DAO
+                        public interface InvalidDAO {
+                            @Query("SELECT 1")
+                            @ResultBuildStrategy(value = ResultBuildStrategyType.BUILDER, builderFactoryMethod = "   ")
+                            Result find();
+                        }
+                        """,
+                        "For use builder strategy with method find, @ResultBuildStrategy.builderFactoryMethod must not be blank"
+                ),
+                Arguments.of(
+                        "builder mapping with blank terminal method name",
+                        """
+                        package com.example;
+
+                        import br.com.jdbcpp.api.DAO;
+                        import br.com.jdbcpp.api.method.read.Query;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                        class Result {
+                            private Long id;
+                            private Result() {}
+                        }
+
+                        @DAO
+                        public interface InvalidDAO {
+                            @Query("SELECT 1")
+                            @ResultBuildStrategy(value = ResultBuildStrategyType.BUILDER, builderTerminalMethod = "   ")
+                            Result find();
+                        }
+                        """,
+                        "For use builder strategy with method find, @ResultBuildStrategy.builderTerminalMethod must not be blank"
                 )
         );
     }

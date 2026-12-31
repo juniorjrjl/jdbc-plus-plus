@@ -1,7 +1,6 @@
 package br.com.jdbcpp.processor.service.method;
 
 import br.com.jdbcpp.api.output.PropStrategy;
-import br.com.jdbcpp.processor.dto.ParamKind;
 import br.com.jdbcpp.processor.dto.result.SelectReturnStrategy;
 import br.com.jdbcpp.processor.dto.result.SetterStrategy;
 import br.com.jdbcpp.processor.exception.InvalidSelectResultMappingException;
@@ -22,26 +21,21 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import static br.com.jdbcpp.processor.dto.ParamKind.COLLECTION_JAVA_TYPE;
-import static br.com.jdbcpp.processor.dto.ParamKind.COLLECTION_NESTED;
-import static br.com.jdbcpp.processor.dto.ParamKind.JAVA_TYPE;
-import static br.com.jdbcpp.processor.dto.ParamKind.NESTED_OBJECT;
 import static java.util.Objects.isNull;
-import static java.util.Objects.nonNull;
 import static java.util.Objects.requireNonNull;
 
 public final class BuildSetterStrategy {
 
     private final Types types;
-    private final TypeUtil typeUtil;
     private final CollectionUtil collectionUtil;
+    private final PropertyTypeSupport propertyTypeSupport;
 
     public BuildSetterStrategy(final Types types,
                                final TypeUtil typeUtil,
                                final CollectionUtil collectionUtil) {
         this.types = types;
-        this.typeUtil = typeUtil;
         this.collectionUtil = collectionUtil;
+        this.propertyTypeSupport = new PropertyTypeSupport(typeUtil, collectionUtil);
     }
 
     public List<SelectReturnStrategy<?>> generateStrategyInfo(final TypeElement typeElement) throws InvalidSelectResultMappingException {
@@ -73,7 +67,7 @@ public final class BuildSetterStrategy {
                     throw new InvalidSelectResultMappingException(message);
                 }
 
-                final var paramKind = determineParamKind(fieldType);
+                final var paramKind = propertyTypeSupport.determineParamKind(fieldType);
                 final var genericType = collectionUtil.getCollectionElementType(fieldType);
                 final var resultSetIndex = useIndexBasedAccess ? propStrategy.resultSetIndex() : null;
 
@@ -159,20 +153,6 @@ public final class BuildSetterStrategy {
         }
 
         return findMethodByNameAndParameterType(typeElement, fieldName, fieldType);
-    }
-
-    private ParamKind determineParamKind(final TypeMirror type) {
-        if (collectionUtil.isCollectionType(type)) {
-            final var elementType = collectionUtil.getCollectionElementType(type);
-            if (nonNull(elementType) && typeUtil.isNestedObjectType(elementType)) {
-                return COLLECTION_NESTED;
-            }
-            return COLLECTION_JAVA_TYPE;
-        }
-        if (typeUtil.isNestedObjectType(type)) {
-            return NESTED_OBJECT;
-        }
-        return JAVA_TYPE;
     }
 
     private static Optional<ExecutableElement> findMethodByName(final TypeElement typeElement, final String methodName) {

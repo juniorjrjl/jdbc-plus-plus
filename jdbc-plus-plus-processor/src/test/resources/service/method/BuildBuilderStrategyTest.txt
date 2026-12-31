@@ -1,0 +1,644 @@
+package com.example;
+
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
+import br.com.jdbcpp.api.output.PropStrategy;
+
+public class BuildBuilderStrategyTest {
+
+    static class User {
+        private Long id;
+        private String name;
+
+        private User() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private Long id;
+            private String name;
+
+            public Builder id(Long id) {
+                this.id = id;
+                return this;
+            }
+
+            public Builder name(String name) {
+                this.name = name;
+                return this;
+            }
+
+            public User build() {
+                final var user = new User();
+                user.id = id;
+                user.name = name;
+                return user;
+            }
+        }
+    }
+
+    static class CustomTarget {
+        private Long id;
+        private String name;
+
+        private CustomTarget() {
+        }
+
+        public static CustomTargetBuilder createBuilder() {
+            return new CustomTargetBuilder();
+        }
+
+        public static class CustomTargetBuilder {
+            private Long id;
+            private String name;
+
+            public CustomTargetBuilder withIdValue(Long id) {
+                this.id = id;
+                return this;
+            }
+
+            public CustomTargetBuilder withNameValue(String name) {
+                this.name = name;
+                return this;
+            }
+
+            public CustomTarget create() {
+                final var target = new CustomTarget();
+                target.id = id;
+                target.name = name;
+                return target;
+            }
+        }
+    }
+
+    static class AnnotatedTarget {
+        @PropStrategy("changeId")
+        private Long id;
+        @PropStrategy(ignore = true)
+        private String ignored;
+        @PropStrategy(typeCustomize = JDBCITypeConverterEnum.STRING)
+        private Long name;
+
+        private AnnotatedTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private Long id;
+            private String name;
+
+            public Builder changeId(Long id) {
+                this.id = id;
+                return this;
+            }
+
+            public Builder name(String name) {
+                this.name = name;
+                return this;
+            }
+
+            public AnnotatedTarget build() {
+                final var target = new AnnotatedTarget();
+                target.id = id;
+                target.name = name == null ? null : Long.valueOf(name);
+                return target;
+            }
+        }
+    }
+
+    static class IndexedTarget {
+        @PropStrategy(resultSetIndex = 2)
+        private Long id;
+        @PropStrategy(resultSetIndex = 1)
+        private String name;
+
+        private IndexedTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public Builder name(String name) {
+                return this;
+            }
+
+            public IndexedTarget build() {
+                return new IndexedTarget();
+            }
+        }
+    }
+
+    static class PartialIndexedTarget {
+        @PropStrategy(resultSetIndex = 1)
+        private Long id;
+        private String name;
+
+        private PartialIndexedTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public Builder name(String name) {
+                return this;
+            }
+
+            public PartialIndexedTarget build() {
+                return new PartialIndexedTarget();
+            }
+        }
+    }
+
+    static class PrimitiveTarget {
+        private long id;
+
+        private PrimitiveTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public PrimitiveTarget build() {
+                return new PrimitiveTarget();
+            }
+        }
+    }
+
+    static class StaticFieldTarget {
+        private static final String CONSTANT = "constant";
+        private Long id;
+
+        private StaticFieldTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public StaticFieldTarget build() {
+                return new StaticFieldTarget();
+            }
+        }
+    }
+
+    static class NoFieldsTarget {
+        private NoFieldsTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public NoFieldsTarget build() {
+                return new NoFieldsTarget();
+            }
+        }
+    }
+
+    static class MissingFactoryTarget {
+        private Long id;
+
+        private MissingFactoryTarget() {
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public MissingFactoryTarget build() {
+                return new MissingFactoryTarget();
+            }
+        }
+    }
+
+    static class MultipleFactoriesTarget {
+        private Long id;
+
+        private MultipleFactoriesTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static Builder builder(int ignored) {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public MultipleFactoriesTarget build() {
+                return new MultipleFactoriesTarget();
+            }
+        }
+    }
+
+    static class NonPublicFactoryTarget {
+        private Long id;
+
+        private NonPublicFactoryTarget() {
+        }
+
+        static Builder builder() {
+            return new Builder();
+        }
+
+        public static Builder builder(int ignored, int other) {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public NonPublicFactoryTarget build() {
+                return new NonPublicFactoryTarget();
+            }
+        }
+    }
+
+    static class NonPublicFactoryOnlyTarget {
+        private Long id;
+
+        private NonPublicFactoryOnlyTarget() {
+        }
+
+        static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public NonPublicFactoryOnlyTarget build() {
+                return new NonPublicFactoryOnlyTarget();
+            }
+        }
+    }
+
+    static class NonStaticFactoryTarget {
+        private Long id;
+
+        private NonStaticFactoryTarget() {
+        }
+
+        public Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public NonStaticFactoryTarget build() {
+                return new NonStaticFactoryTarget();
+            }
+        }
+    }
+
+    static class ParameterizedFactoryTarget {
+        private Long id;
+
+        private ParameterizedFactoryTarget() {
+        }
+
+        public static Builder builder(int ignored) {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public ParameterizedFactoryTarget build() {
+                return new ParameterizedFactoryTarget();
+            }
+        }
+    }
+
+    static class NonPublicBuilderTarget {
+        private Long id;
+
+        private NonPublicBuilderTarget() {
+        }
+
+        public static PackagePrivateBuilder builder() {
+            return new PackagePrivateBuilder();
+        }
+
+        static class PackagePrivateBuilder {
+            public PackagePrivateBuilder id(Long id) {
+                return this;
+            }
+
+            public NonPublicBuilderTarget build() {
+                return new NonPublicBuilderTarget();
+            }
+        }
+    }
+
+    static class MissingTerminalTarget {
+        private Long id;
+
+        private MissingTerminalTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+        }
+    }
+
+    static class ParameterizedTerminalTarget {
+        private Long id;
+
+        private ParameterizedTerminalTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public ParameterizedTerminalTarget build(int ignored) {
+                return new ParameterizedTerminalTarget();
+            }
+        }
+    }
+
+    static class WrongTerminalReturnTarget {
+        private Long id;
+
+        private WrongTerminalReturnTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public String build() {
+                return "wrong";
+            }
+        }
+    }
+
+    static class NonFluentSetterTarget {
+        private Long id;
+
+        private NonFluentSetterTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public void id(Long id) {
+            }
+
+            public NonFluentSetterTarget build() {
+                return new NonFluentSetterTarget();
+            }
+        }
+    }
+
+    static class MissingSetterTarget {
+        private Long id;
+
+        private MissingSetterTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder name(String name) {
+                return this;
+            }
+
+            public MissingSetterTarget build() {
+                return new MissingSetterTarget();
+            }
+        }
+    }
+
+    static class IncompatibleSetterTarget {
+        private Long id;
+
+        private IncompatibleSetterTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(String id) {
+                return this;
+            }
+
+            public IncompatibleSetterTarget build() {
+                return new IncompatibleSetterTarget();
+            }
+        }
+    }
+
+    static class AmbiguousSetterTarget {
+        private String id;
+
+        private AmbiguousSetterTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(String id) {
+                return this;
+            }
+
+            public Builder id(CharSequence id) {
+                return this;
+            }
+
+            public AmbiguousSetterTarget build() {
+                return new AmbiguousSetterTarget();
+            }
+        }
+    }
+
+    record RecordTarget(Long id, String name) {
+        private static final String CONSTANT = "constant";
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private Long id;
+            private String name;
+
+            public Builder id(Long id) {
+                this.id = id;
+                return this;
+            }
+
+            public Builder name(String name) {
+                this.name = name;
+                return this;
+            }
+
+            public RecordTarget build() {
+                return new RecordTarget(id, name);
+            }
+        }
+    }
+
+    static class Box<T> {
+        private T value;
+
+        private Box() {
+        }
+
+        public static <T> Builder<T> builder() {
+            return new Builder<>();
+        }
+
+        public static class Builder<T> {
+            private T value;
+
+            public Builder<T> value(T value) {
+                this.value = value;
+                return this;
+            }
+
+            public Box<T> build() {
+                final var box = new Box<T>();
+                box.value = value;
+                return box;
+            }
+        }
+    }
+
+    static class GapIndexedTarget {
+        @PropStrategy(resultSetIndex = 1)
+        private Long id;
+        @PropStrategy(resultSetIndex = 3)
+        private String name;
+
+        private GapIndexedTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public Builder name(String name) {
+                return this;
+            }
+
+            public GapIndexedTarget build() {
+                return new GapIndexedTarget();
+            }
+        }
+    }
+
+    static class MinIndexedTarget {
+        @PropStrategy(resultSetIndex = 2)
+        private Long id;
+
+        private MinIndexedTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public MinIndexedTarget build() {
+                return new MinIndexedTarget();
+            }
+        }
+    }
+
+    static class AllIgnoredTarget {
+        @PropStrategy(ignore = true)
+        private Long id;
+
+        private AllIgnoredTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            public AllIgnoredTarget build() {
+                return new AllIgnoredTarget();
+            }
+        }
+    }
+}

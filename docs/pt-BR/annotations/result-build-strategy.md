@@ -6,7 +6,7 @@
 
 ## Finalidade
 
-`br.com.jdbcpp.api.method.read.ResultBuildStrategy` configura como resultados de `@Query` são construídos: por construtor, por setters, por método estático de fábrica ou como valor simples, e qual implementação concreta de coleção é usada em tipos de retorno de coleção.
+`br.com.jdbcpp.api.method.read.ResultBuildStrategy` configura como resultados de `@Query` são construídos: por construtor, por setters, por API builder, por método estático de fábrica ou como valor simples, e qual implementação concreta de coleção é usada em tipos de retorno de coleção.
 
 - `@Retention(SOURCE)`
 - `@Target(METHOD)` — aplica-se apenas a métodos `@Query`.
@@ -15,8 +15,12 @@
 
 | Atributo                         | Tipo                          | Padrão                   | Efeito                                                                           |
 |----------------------------------|-------------------------------|--------------------------|----------------------------------------------------------------------------------|
-| `value`                          | `ResultBuildStrategyType`     | obrigatório (sem padrão) | Estratégia de mapeamento: `CONSTRUCTOR`, `SETTER`, `STATIC_FACTORY` ou `SIMPLE_RESULT`. |
+| `value`                          | `ResultBuildStrategyType`     | obrigatório (sem padrão) | Estratégia de mapeamento: `CONSTRUCTOR`, `SETTER`, `STATIC_FACTORY`, `BUILDER` ou `SIMPLE_RESULT`. |
 | `factoryMethod`                  | `String`                      | `""`                     | Nome do método estático público de fábrica usado quando `value` é `STATIC_FACTORY`. Obrigatório para essa estratégia; valores em branco são rejeitados. Ignorado para outras estratégias. |
+| `builderFactoryMethod`           | `String`                      | `"builder"`              | Nome do método estático público que retorna o builder na classe de resultado, usado quando `value` é `BUILDER`. Valores em branco são rejeitados. Ignorado para outras estratégias. |
+| `builderSetterPrefix`            | `String`                      | `""`                     | Prefixo para nomes derivados dos setters do builder quando `value` é `BUILDER`. Ignorado para outras estratégias. |
+| `builderSetterSuffix`            | `String`                      | `""`                     | Sufixo para nomes derivados dos setters do builder quando `value` é `BUILDER`. Ignorado para outras estratégias. |
+| `builderTerminalMethod`          | `String`                      | `"build"`                | Nome do método terminal público sem argumentos do builder que retorna o resultado quando `value` é `BUILDER`. Valores em branco são rejeitados. Ignorado para outras estratégias. |
 | `collectionImplementationResult` | `Class<? extends Collection>` | `Collection.class`       | Implementação concreta de coleção para métodos de consulta que retornam coleção. |
 
 ### `value` — `ResultBuildStrategyType`
@@ -26,13 +30,15 @@
 | `CONSTRUCTOR`    | Instancia a classe de resultado usando um construtor público e passa os valores do result set como argumentos do construtor.                        |
 | `SETTER`         | Instancia a classe de resultado com seu construtor sem argumentos e chama setters para cada campo mapeado.                                          |
 | `STATIC_FACTORY` | Cria o resultado chamando o método estático público de fábrica configurado na própria classe de resultado, passando os valores do result set como argumentos da fábrica. |
+| `BUILDER`        | Obtém um builder da classe de resultado, chama um setter fluente por propriedade mapeada e chama o método terminal para criar o resultado.             |
 | `SIMPLE_RESULT`  | Trata o resultado como um valor simples em vez de uma classe de resultado.                                                                          |
 
 #### Seleção padrão
 
-- **Records** usam mapeamento `CONSTRUCTOR` por padrão. `STATIC_FACTORY` explícito é respeitado em records; outros `value` explícitos são ignorados em records, pois a detecção de record seleciona `CONSTRUCTOR`.
-- **Classes** usam o `value` da anotação quando presente; caso contrário, o padrão é `SETTER`. `SIMPLE_RESULT` explícito em uma classe que não é record direciona diretamente para o tratamento de resultado simples, sem construir estratégias de construtor, fábrica ou setter.
+- **Records** usam mapeamento `CONSTRUCTOR` por padrão. `STATIC_FACTORY` e `BUILDER` explícitos são respeitados em records; outros `value` explícitos são ignorados em records, pois a detecção de record seleciona `CONSTRUCTOR`.
+- **Classes** usam o `value` da anotação quando presente; caso contrário, o padrão é `SETTER`. `SIMPLE_RESULT` explícito em uma classe que não é record direciona diretamente para o tratamento de resultado simples, sem construir estratégias de construtor, fábrica, setter ou builder.
 - **Fábrica estática** exige `value = STATIC_FACTORY` explícito e `factoryMethod` não vazio. Pode ser usada com classes e records.
+- **Builder** exige `value = BUILDER` explícito. Pode ser usado com classes e records que exponham uma API builder compatível.
 - **Tipos simples/escalares** (primitivos, wrappers, `String`, `BigDecimal`, `BigInteger`, `java.util.Date`, `UUID`, tipos temporais e enums) são tratados automaticamente como resultados simples. `@ResultBuildStrategy` não é obrigatória e não altera esse caminho.
 - Coleções de elementos simples também são tratadas como resultados simples.
 - `@FullColumnMap` ignora completamente `@ResultBuildStrategy`.
@@ -93,6 +99,62 @@ public record CategoryStaticFactoryDTO(long id, String name) {
 CategoryStaticFactoryDTO findClassByIdWithStaticFactory(long id) throws SQLException;
 ```
 
+Estratégia builder com convenções padrão (`builder`, setters com nome da propriedade, `build`):
+
+```java
+public class CategoryBuilderDTO {
+    private long id;
+    private String name;
+
+    private CategoryBuilderDTO(Builder builder) { ... }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private long id;
+        private String name;
+
+        public Builder id(long id) { this.id = id; return this; }
+        public Builder name(String name) { this.name = name; return this; }
+        public CategoryBuilderDTO build() { ... }
+    }
+}
+
+@Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+@ResultBuildStrategy(BUILDER)
+CategoryBuilderDTO findBuilderById(long id) throws SQLException;
+```
+
+Estratégia builder com convenções personalizadas e sobrescrita por campo:
+
+```java
+public class CategoryCustomBuilderDTO {
+    private long id;
+    @PropStrategy(value = "customName")
+    private String name;
+
+    public static CustomBuilder newBuilder() { ... }
+
+    public static class CustomBuilder {
+        public CustomBuilder withIdValue(long id) { ... }
+        public CustomBuilder customName(String name) { ... }
+        public CategoryCustomBuilderDTO create() { ... }
+    }
+}
+
+@Query(value = "SELECT id, name FROM categories WHERE id = :id:")
+@ResultBuildStrategy(
+        value = BUILDER,
+        builderFactoryMethod = "newBuilder",
+        builderSetterPrefix = "with",
+        builderSetterSuffix = "Value",
+        builderTerminalMethod = "create"
+)
+CategoryCustomBuilderDTO findCustomBuilderById(long id) throws SQLException;
+```
+
 ## Detalhes do comportamento das estratégias
 
 ### CONSTRUCTOR
@@ -119,6 +181,23 @@ CategoryStaticFactoryDTO findClassByIdWithStaticFactory(long id) throws SQLExcep
 - Campos não ignorados precisam de setter público: método personalizado de `PropStrategy.value()`, `set<NomeDoCampo>(fieldType)` ou método alternativo com exatamente o nome do campo e tipo de parâmetro correspondente.
 - Por padrão as colunas são lidas por nome, convertendo o nome do campo de camelCase para snake_case (`createdAt` → `"created_at"`). Se o acesso por índice estiver habilitado, todos os mapeamentos usam índices de coluna sequenciais baseados em 1. Veja [`@PropStrategy`](prop-strategy.md) para as regras exatas do modo índice.
 
+### BUILDER
+
+- O mapeamento builder é explícito via `value = BUILDER`; `@ResultBuildStrategy` no método `@Query` é obrigatória para selecioná-lo.
+- O tipo de resultado deve ser uma classe ou record declarado, sem variáveis de tipo ou wildcards não resolvidos.
+- As propriedades vêm dos **campos de instância não estáticos declarados** na classe de resultado; campos herdados não são escaneados. Pelo menos um campo não estático declarado deve existir (uma classe vazia falha no processamento). Campos anotados com `@PropStrategy(ignore = true)` são ignorados.
+- `@PropStrategy` é **opcional** nos campos do alvo. Quando presente, `ignore`, `typeCustomize`, `resultSetIndex` e um `value` não vazio se aplicam como no mapeamento builder; um `value` não vazio especifica o nome exato do método setter do builder e sobrescreve a convenção de prefixo/sufixo.
+- O método de fábrica configurado (`builderFactoryMethod`, padrão `builder`) deve existir exatamente uma vez na classe de resultado, ser `public static` e não abstrato, não ter parâmetros e retornar um tipo builder público. Métodos de fábrica genéricos são suportados quando declaram a mesma quantidade e ordem de parâmetros de tipo do que o tipo de resultado parametrizado; o código gerado fornece argumentos de tipo explícitos.
+- O tipo builder é resolvido do tipo de retorno da fábrica (substituindo argumentos de tipo genéricos do alvo). Deve ser um tipo declarado público, sem variáveis de tipo ou wildcards não resolvidos. Seus parâmetros de tipo, se houver, devem estar totalmente parametrizados.
+- O método terminal (`builderTerminalMethod`, padrão `build`) deve ter exatamente um método válido com esse nome, público, não estático, não abstrato e sem parâmetros, retornando o tipo de resultado ou um tipo atribuível a ele.
+- Para cada campo mapeado o processador procura um setter do builder pelo nome:
+  - `@PropStrategy.value()` em branco: `nomeDaPropriedade + sufixo` quando `builderSetterPrefix` está vazio; caso contrário `prefixo + capitalize(nomeDaPropriedade) + sufixo`;
+  - `@PropStrategy.value()` não vazio: exatamente esse nome de método.
+- Um setter do builder deve ser um método de instância `public`, não estático, não abstrato, com um parâmetro, retornando o tipo builder (ou um tipo atribuível a ele). O tipo do parâmetro deve ser compatível com o tipo do campo mapeado (boxing permitido), exceto quando `@PropStrategy(typeCustomize = ...)` sobrescreve o tipo do getter. Setter ausente, assinatura incompatível ou múltiplos overloads compatíveis falham no processamento.
+- Nome de coluna e modo índice seguem as mesmas regras do mapeamento setter sobre campos declarados não ignorados: por padrão lê colunas por nome (camelCase do campo para snake_case); o modo índice é ativado quando todo campo mapeado tem `resultSetIndex` explícito diferente de `-1`, exige índice mínimo `1` e cobertura contígua de `1..máximo`.
+- O código gerado lê os valores mapeados em variáveis locais e então produz o resultado em uma única expressão encadeada de builder terminando no método terminal. As APIs builder podem ser escritas à mão ou geradas por outra ferramenta de tempo de compilação visível ao `javac`; esta biblioteca não adiciona dependência de nenhuma biblioteca de builder.
+- Posições de `@ColumnMapRange` correspondem às propriedades mapeadas do builder na ordem de declaração (campos ignorados excluídos). `@FullColumnMap` ignora o mapeamento builder.
+
 ### SIMPLE_RESULT
 
 - O processador seleciona tratamento de resultado simples automaticamente para tipos de retorno simples/escalares e coleções de elementos simples.
@@ -127,17 +206,18 @@ CategoryStaticFactoryDTO findClassByIdWithStaticFactory(long id) throws SQLExcep
 - `Optional<T>` de tipo simples retorna `Optional.of(valor)` quando existe linha e `Optional.empty()` caso contrário.
 - Uma coleção de elementos simples percorre as linhas, lê a coluna `1` de cada linha, adiciona o valor à coleção e retorna uma coleção vazia quando não há linhas.
 - `@ResultBuildStrategy(SIMPLE_RESULT)` explícito em uma classe que não é record força o caminho de resultado simples sem construir estratégias de construtor, fábrica ou setter, portanto requisitos de `@PropStrategy`, setter e construtor sem argumentos não se aplicam. Para tipo de retorno classe, a leitura usa `ResultSet.getObject(1, Type.class)`, o que depende do suporte do driver.
-- Records usam `CONSTRUCTOR` para `SIMPLE_RESULT`, `SETTER` e estratégias omitidas; apenas `STATIC_FACTORY` explícito sobrescreve o mapeamento por construtor de records. `SIMPLE_RESULT` em record não tem efeito.
+- Records usam `CONSTRUCTOR` para `SIMPLE_RESULT`, `SETTER` e estratégias omitidas; `STATIC_FACTORY` e `BUILDER` explícitos sobrescrevem o mapeamento por construtor de records. `SIMPLE_RESULT` em record não tem efeito.
 - `@FullColumnMap` ignora o tratamento de resultado simples.
 
 ## Detalhes e limitações
 
 - `@ResultBuildStrategy` é lida apenas para `@Query`; colocá-la em `@Command` não tem efeito documentado.
 - O processador não valida se `collectionImplementationResult` é atribuível à interface de coleção declarada; uma classe incompatível falha na compilação do código gerado.
-- Records usam `CONSTRUCTOR` por padrão porque a detecção de record tem precedência sobre `SETTER` e `SIMPLE_RESULT` explícitos; `STATIC_FACTORY` explícito é respeitado em records, e a implementação de coleção continua sendo usada.
+- Records usam `CONSTRUCTOR` por padrão porque a detecção de record tem precedência sobre `SETTER` e `SIMPLE_RESULT` explícitos; `STATIC_FACTORY` e `BUILDER` explícitos são respeitados em records, e a implementação de coleção continua sendo usada.
 - `@FullColumnMap` sobrescreve todo o mapeamento de resultado e ignora esta anotação.
 - Para mapeamento por nome de coluna, aliases SQL podem atender campos cujo nome camelCase não converte diretamente para o nome da coluna SQL (o sample usa `SELECT id AS category_id, ...` para um DTO indexado e camelCase→snake_case padrão para mapeamento por campo).
-- Falta de setters públicos/construtor sem argumentos, múltiplos construtores públicos, parâmetros de construtor ausentes ou métodos estáticos de fábrica ausentes/inválidos produzem erros de processamento de anotações, não erros em tempo de execução.
+- Falta de setters públicos/construtor sem argumentos, múltiplos construtores públicos, parâmetros de construtor ausentes, métodos estáticos de fábrica ausentes/inválidos ou fábrica, setters de builder ou método terminal ausentes/inválidos produzem erros de processamento de anotações, não erros em tempo de execução.
+- A descoberta do builder usa apenas o modelo do compilador Java (`javax.lang.model`); anotações Lombok ou qualquer biblioteca específica de geração de builders não são exigidas nem referenciadas pelo código gerado.
 
 ## Relacionados
 
