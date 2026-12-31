@@ -123,6 +123,52 @@ class DAOProcessorTest {
                         }
                         """,
                         "For use constructor strategy with method find, a class com.example.Result must have a public constructor with parameters"
+                ),
+                Arguments.of(
+                        "invalid static factory mapping",
+                        """
+                        package com.example;
+
+                        import br.com.jdbcpp.api.DAO;
+                        import br.com.jdbcpp.api.method.read.Query;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                        class Result {
+                            private Result(Long id) {}
+                        }
+
+                        @DAO
+                        public interface InvalidDAO {
+                            @Query("SELECT 1")
+                            @ResultBuildStrategy(value = ResultBuildStrategyType.STATIC_FACTORY, factoryMethod = "from")
+                            Result find();
+                        }
+                        """,
+                        "For use static factory strategy with method find, a class com.example.Result must have a public static factory method named from with parameters"
+                ),
+                Arguments.of(
+                        "static factory mapping with blank factory method name",
+                        """
+                        package com.example;
+
+                        import br.com.jdbcpp.api.DAO;
+                        import br.com.jdbcpp.api.method.read.Query;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                        import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+
+                        class Result {
+                            private Result(Long id) {}
+                        }
+
+                        @DAO
+                        public interface InvalidDAO {
+                            @Query("SELECT 1")
+                            @ResultBuildStrategy(ResultBuildStrategyType.STATIC_FACTORY)
+                            Result find();
+                        }
+                        """,
+                        "For use static factory strategy with method find, @ResultBuildStrategy.factoryMethod must not be blank"
                 )
         );
     }

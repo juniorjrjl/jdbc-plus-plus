@@ -26,6 +26,8 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
     private final List<SelectReturnStrategy<?>> strategies;
     private final ResultBuildStrategyType strategyType;
     private final TypeMirror containerReturnTypeMirror;
+    @Nullable
+    private final String staticFactoryMethod;
 
     private SelectOptionalMethodInfo(final String name,
                                      final TypeMirror returnType,
@@ -39,11 +41,14 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
                                      final OperationCustomize operationCustomize,
                                      final List<SelectReturnStrategy<?>> strategies,
                                      final ResultBuildStrategyType strategyType,
-                                     final TypeMirror containerReturnTypeMirror) {
+                                     final TypeMirror containerReturnTypeMirror,
+                                     @Nullable
+                                     final String staticFactoryMethod) {
         super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.strategies = strategies;
         this.strategyType = strategyType;
         this.containerReturnTypeMirror = containerReturnTypeMirror;
+        this.staticFactoryMethod = staticFactoryMethod;
     }
 
     public ResultBuildStrategyType getStrategyType() {
@@ -56,6 +61,19 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
             return List.of();
         }
         return (List<ConstructorStrategy>) (List<?>) strategies;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<ConstructorStrategy> getStaticFactoryStrategies() {
+        if (strategyType != ResultBuildStrategyType.STATIC_FACTORY) {
+            return List.of();
+        }
+        return (List<ConstructorStrategy>) (List<?>) strategies;
+    }
+
+    @Nullable
+    public String getStaticFactoryMethod() {
+        return staticFactoryMethod;
     }
 
     @SuppressWarnings("unchecked")
@@ -87,6 +105,8 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
         private ResultBuildStrategyType strategyType;
         @Nullable
         private TypeMirror containerReturnTypeMirror;
+        @Nullable
+        private String staticFactoryMethod;
 
         public SelectOptionalMethodInfoBuilder(final MethodInfoBuilder baseBuilder) {
             this.name = baseBuilder.name;
@@ -120,6 +140,11 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
             return this;
         }
 
+        public SelectOptionalMethodInfoBuilder withStaticFactoryMethod(@Nullable final String staticFactoryMethod) {
+            this.staticFactoryMethod = staticFactoryMethod;
+            return this;
+        }
+
         public SelectOptionalMethodInfo build() {
             return new SelectOptionalMethodInfo(
                     requireNonNull(name, "name is required"),
@@ -133,7 +158,8 @@ public non-sealed class SelectOptionalMethodInfo extends MethodInfo implements R
                     operationCustomize,
                     strategies,
                     requireNonNull(strategyType, "strategyType is required"),
-                    requireNonNull(containerReturnTypeMirror, "containerReturnTypeMirror is required")
+                    requireNonNull(containerReturnTypeMirror, "containerReturnTypeMirror is required"),
+                    staticFactoryMethod
             );
         }
 

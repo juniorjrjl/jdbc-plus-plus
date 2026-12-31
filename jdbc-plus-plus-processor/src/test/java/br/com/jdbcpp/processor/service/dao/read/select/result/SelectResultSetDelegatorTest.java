@@ -66,6 +66,35 @@ class SelectResultSetDelegatorTest {
     }
 
     @Test
+    void shouldDelegateStaticFactoryStrategy() {
+        final var strategy = new ConstructorStrategy(
+                "id",
+                type(String.class),
+                ParamKind.JAVA_TYPE,
+                List.of(),
+                null,
+                null,
+                null
+        );
+        final var resultSetInfo = nullableMethod(
+                ResultBuildStrategyType.STATIC_FACTORY,
+                List.<SelectReturnStrategy<?>>of(strategy),
+                type("com.example.SelectResultSetDelegatorTest.User"),
+                "from"
+        );
+        final var methodBuilder = methodBuilder();
+
+        createDelegator().build(resultSetInfo, "model", "rs", methodBuilder);
+
+        assertThat(methodBuilder.build().toString()).isEqualToNormalizingNewlines("""
+                void test() {
+                  final var rsId = rs.getString("id");
+                  final var model = com.example.SelectResultSetDelegatorTest.User.from(rsId);
+                }
+                """);
+    }
+
+    @Test
     void shouldDelegateSetterStrategy() {
         final var strategy = new SetterStrategy(
                 "setId",
@@ -172,7 +201,8 @@ class SelectResultSetDelegatorTest {
                 new SelectResultUsingConstructor(),
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
-                new SelectResultSimpleResultList()
+                new SelectResultSimpleResultList(),
+                new SelectResultUsingStaticFactory()
         );
     }
 
@@ -189,6 +219,24 @@ class SelectResultSetDelegatorTest {
         return builder
                 .withStrategyType(strategyType)
                 .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectNullableMethodInfo nullableMethod(final ResultBuildStrategyType strategyType,
+                                                    final List<SelectReturnStrategy<?>> strategies,
+                                                    final TypeMirror returnType,
+                                                    final String staticFactoryMethod) {
+        final SelectNullableMethodInfo.SelectNullableMethodInfoBuilder builder = MethodInfo.builder()
+                .withName("selectUser")
+                .withReturnType(returnType)
+                .withStatement(new StatementInfo(List.of("SELECT id FROM users"), List.of()))
+                .withPackException(type(SQLException.class))
+                .withAnnotations(List.of())
+                .asReadType(QueryType.NULLABLE);
+        return builder
+                .withStrategyType(strategyType)
+                .withStrategies(strategies)
+                .withStaticFactoryMethod(staticFactoryMethod)
                 .build();
     }
 

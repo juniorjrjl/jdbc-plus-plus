@@ -13,7 +13,7 @@ Documentação da API pública exposta por `jdbc-plus-plus-api` e do comportamen
 - [`@DAO`](pt-BR/annotations/dao.md) — Declara interfaces ou classes abstratas cuja implementação DAO é gerada.
 - [`@Query`](pt-BR/annotations/query.md) — Declara métodos de leitura e configura SQL, fábrica de statement e encapsulamento de exceções.
 - [`@Command`](pt-BR/annotations/command.md) — Declara métodos de inserção, atualização e exclusão, incluindo retorno de chave gerada e linhas afetadas.
-- [`@ResultBuildStrategy`](pt-BR/annotations/result-build-strategy.md) — Escolhe o mapeamento por construtor, setter ou resultado simples e a implementação da coleção.
+- [`@ResultBuildStrategy`](pt-BR/annotations/result-build-strategy.md) — Escolhe o mapeamento por construtor, setter, fábrica estática ou resultado simples e a implementação da coleção.
 - [`@InputParam`](pt-BR/annotations/input-param.md) — Personaliza como parâmetros de método e propriedades de DTO mapeiam para parâmetros SQL.
 - [`@PropStrategy`](pt-BR/annotations/prop-strategy.md) — Mapeia campos/parâmetros de construtor da classe de resultado para colunas do result set e setters.
 - [`@InputMap`](pt-BR/annotations/input-map.md) — Delega todo ou parte da vinculação de parâmetros do statement para métodos DAO personalizados.

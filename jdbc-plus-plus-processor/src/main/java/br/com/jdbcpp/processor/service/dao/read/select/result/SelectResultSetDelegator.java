@@ -3,6 +3,7 @@ package br.com.jdbcpp.processor.service.dao.read.select.result;
 import com.palantir.javapoet.MethodSpec;
 
 import static java.util.Objects.isNull;
+import static java.util.Objects.requireNonNull;
 
 public final class SelectResultSetDelegator {
 
@@ -10,15 +11,18 @@ public final class SelectResultSetDelegator {
     private final SelectResultUsingSetter setter;
     private final SelectResultSimpleResult simpleResult;
     private final SelectResultSimpleResultList simpleResultList;
+    private final SelectResultUsingStaticFactory staticFactory;
 
     public SelectResultSetDelegator(final SelectResultUsingConstructor constructor,
                                     final SelectResultUsingSetter setter,
                                     final SelectResultSimpleResult simpleResult,
-                                    final SelectResultSimpleResultList simpleResultList) {
+                                    final SelectResultSimpleResultList simpleResultList,
+                                    final SelectResultUsingStaticFactory staticFactory) {
         this.constructor = constructor;
         this.setter = setter;
         this.simpleResult = simpleResult;
         this.simpleResultList = simpleResultList;
+        this.staticFactory = staticFactory;
     }
 
     public void build(final ResultSetInfo resultSetInfo,
@@ -47,6 +51,15 @@ public final class SelectResultSetDelegator {
             );
             case SETTER -> setter.build(
                     resultSetInfo.getSetterStrategies(),
+                    objectResultName,
+                    resultSetInfo.getReturnType(),
+                    resultSetVar,
+                    builder,
+                    resultSetInfo.getOperationCustomize()
+            );
+            case STATIC_FACTORY -> staticFactory.build(
+                    resultSetInfo.getStaticFactoryStrategies(),
+                    requireNonNull(resultSetInfo.getStaticFactoryMethod()),
                     objectResultName,
                     resultSetInfo.getReturnType(),
                     resultSetVar,

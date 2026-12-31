@@ -21,6 +21,7 @@ import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimple
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimpleResultList;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingConstructor;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingSetter;
+import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingStaticFactory;
 import br.com.jdbcpp.processor.service.dao.statement.PrepareStatement;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
 import br.com.jdbcpp.processor.service.dao.statement.UnparameterizedStatement;
@@ -106,6 +107,47 @@ class SelectSingleMethodGeneratorTest {
                     if (rs.next()) {
                       final var rsId = rs.getString("id");
                       final var model = new com.example.SelectSingleMethodGeneratorTest.User(rsId);
+                      return model;
+                    } else {
+                      return null;
+                    }
+                  } catch (final java.sql.SQLException e) {
+                    throw e;
+                  }
+                }
+                """);
+    }
+
+    @Test
+    void shouldGenerateNullableStaticFactorySelectMethod() {
+        final var sqlException = type(SQLException.class);
+        final var fixtureMethod = getMethod("selectUser");
+        final var methodInfo = createNullableStaticFactoryMethod(
+                "selectUser",
+                fixtureMethod.getReturnType(),
+                List.of(),
+                statement("SELECT id FROM users", List.of()),
+                sqlException,
+                ResultBuildStrategyType.STATIC_FACTORY,
+                List.of(constructorStrategy("id", type(String.class))),
+                "from"
+        );
+
+        final var method = createGenerator()
+                .build(methodInfo, "dataSource.getConnection()")
+                .build();
+
+        assertThat(method.toString()).isEqualToNormalizingNewlines("""
+                @Override
+                public com.example.SelectSingleMethodGeneratorTest.User selectUser() throws java.sql.SQLException {
+                  final var statement = "SELECT id FROM users";
+                  try(final var conn = dataSource.getConnection();
+                  final var stmt = conn.createStatement();
+                  final var rs = stmt.executeQuery(statement))
+                   {
+                    if (rs.next()) {
+                      final var rsId = rs.getString("id");
+                      final var model = com.example.SelectSingleMethodGeneratorTest.User.from(rsId);
                       return model;
                     } else {
                       return null;
@@ -484,7 +526,8 @@ class SelectSingleMethodGeneratorTest {
                 new SelectResultUsingConstructor(),
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
-                new SelectResultSimpleResultList()
+                new SelectResultSimpleResultList(),
+                new SelectResultUsingStaticFactory()
         );
         return new SelectSingleMethodGenerator(delegator, statementBuilder, type(SQLException.class));
     }
@@ -509,6 +552,31 @@ class SelectSingleMethodGeneratorTest {
         return builder
                 .withStrategyType(strategyType)
                 .withStrategies(strategies)
+                .build();
+    }
+
+    private SelectNullableMethodInfo createNullableStaticFactoryMethod(
+            final String name,
+            final TypeMirror returnType,
+            final List<ParamInfo> params,
+            final StatementInfo statement,
+            final TypeMirror packException,
+            final ResultBuildStrategyType strategyType,
+            final List<SelectReturnStrategy<?>> strategies,
+            final String staticFactoryMethod) {
+        final SelectNullableMethodInfo.SelectNullableMethodInfoBuilder builder = MethodInfo.builder()
+                .withName(name)
+                .withReturnType(returnType)
+                .withParams(params)
+                .withClassPropertyMap(Map.of())
+                .withStatement(statement)
+                .withPackException(packException)
+                .withAnnotations(List.of())
+                .asReadType(QueryType.NULLABLE);
+        return builder
+                .withStrategyType(strategyType)
+                .withStrategies(strategies)
+                .withStaticFactoryMethod(staticFactoryMethod)
                 .build();
     }
 

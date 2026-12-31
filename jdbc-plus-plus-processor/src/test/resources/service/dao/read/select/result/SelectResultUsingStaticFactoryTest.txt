@@ -1,0 +1,34 @@
+package com.example;
+
+public class SelectResultUsingStaticFactoryTest {
+
+    public static class User {
+        private String id;
+        private String name;
+        private Integer age;
+
+        private User() {
+        }
+
+        public static User from(String id) {
+            final var user = new User();
+            user.id = id;
+            return user;
+        }
+
+        public static User from(String id, String name, Integer age) {
+            final var user = new User();
+            user.id = id;
+            user.name = name;
+            user.age = age;
+            return user;
+        }
+
+        public static User from(Integer age) {
+            final var user = new User();
+            user.age = age;
+            return user;
+        }
+    }
+
+}

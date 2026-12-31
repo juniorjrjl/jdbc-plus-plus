@@ -15,6 +15,9 @@ import br.com.jdbcpp.dto.category.select.CategoryFilterRecord;
 import br.com.jdbcpp.dto.category.select.CategoryIndexedClassDTO;
 import br.com.jdbcpp.dto.category.select.CategorySelectClassDTO;
 import br.com.jdbcpp.dto.category.select.CategorySelectRecordDTO;
+import br.com.jdbcpp.dto.category.select.CategoryStaticFactoryClassDTO;
+import br.com.jdbcpp.dto.category.select.CategoryStaticFactoryCustomTypeRecordDTO;
+import br.com.jdbcpp.dto.category.select.CategoryStaticFactoryRecordDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 
 import java.sql.Connection;
@@ -31,6 +34,7 @@ import java.util.Set;
 
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.CONSTRUCTOR;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SETTER;
+import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.STATIC_FACTORY;
 
 @DAO
 public interface SelectCategoryGenerationDAO {
@@ -311,6 +315,72 @@ public interface SelectCategoryGenerationDAO {
              WHERE name = :name:
             """)
     CategoryCustomTypeRecordDTO findCustomTypeRecordByName(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(value = STATIC_FACTORY, factoryMethod = "of")
+    CategoryStaticFactoryClassDTO findClassByNameWithStaticFactory(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(value = STATIC_FACTORY, factoryMethod = "from")
+    Optional<CategoryStaticFactoryRecordDTO> findOptionalRecordByNameWithStaticFactory(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             ORDER BY id
+            """)
+    @ResultBuildStrategy(
+            value = STATIC_FACTORY,
+            factoryMethod = "of",
+            collectionImplementationResult = LinkedList.class
+    )
+    List<CategoryStaticFactoryClassDTO> findAllClassesWithStaticFactory() throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(value = STATIC_FACTORY, factoryMethod = "from")
+    CategoryStaticFactoryCustomTypeRecordDTO findCustomTypeRecordByNameWithStaticFactory(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             ORDER BY id
+            """)
+    @ResultBuildStrategy(value = STATIC_FACTORY, factoryMethod = "from")
+    @ColumnMapRange(value = "toLowerCaseName", start = 2, end = 2)
+    @ColumnMapRange(value = "toOffsetDateTime", start = 4, end = 5)
+    List<CategoryStaticFactoryRecordDTO> findAllRecordsWithStaticFactoryAndColumnMapRange() throws SQLException;
 
     @Query(value = """
             SELECT id,

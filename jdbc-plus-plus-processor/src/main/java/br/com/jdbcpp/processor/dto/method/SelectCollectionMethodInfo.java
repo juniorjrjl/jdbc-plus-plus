@@ -27,6 +27,8 @@ public non-sealed class SelectCollectionMethodInfo extends MethodInfo implements
     private final ResultBuildStrategyType strategyType;
     private final TypeMirror containerReturnTypeMirror;
     private final TypeMirror instanceContainer;
+    @Nullable
+    private final String staticFactoryMethod;
 
     private SelectCollectionMethodInfo(final String name,
                                        final TypeMirror returnType,
@@ -41,12 +43,15 @@ public non-sealed class SelectCollectionMethodInfo extends MethodInfo implements
                                        final List<SelectReturnStrategy<?>> strategies,
                                        final ResultBuildStrategyType strategyType,
                                        final TypeMirror containerReturnTypeMirror,
-                                       final TypeMirror instanceContainer) {
+                                       final TypeMirror instanceContainer,
+                                       @Nullable
+                                       final String staticFactoryMethod) {
         super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.strategies = strategies;
         this.strategyType = strategyType;
         this.containerReturnTypeMirror = containerReturnTypeMirror;
         this.instanceContainer = instanceContainer;
+        this.staticFactoryMethod = staticFactoryMethod;
     }
 
     public ResultBuildStrategyType getStrategyType() {
@@ -59,6 +64,19 @@ public non-sealed class SelectCollectionMethodInfo extends MethodInfo implements
             return List.of();
         }
         return (List<ConstructorStrategy>) (List<?>) strategies;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<ConstructorStrategy> getStaticFactoryStrategies() {
+        if (strategyType != ResultBuildStrategyType.STATIC_FACTORY) {
+            return List.of();
+        }
+        return (List<ConstructorStrategy>) (List<?>) strategies;
+    }
+
+    @Nullable
+    public String getStaticFactoryMethod() {
+        return staticFactoryMethod;
     }
 
     @SuppressWarnings("unchecked")
@@ -96,6 +114,8 @@ public non-sealed class SelectCollectionMethodInfo extends MethodInfo implements
         private TypeMirror containerReturnTypeMirror;
         @Nullable
         private TypeMirror instanceContainer;
+        @Nullable
+        private String staticFactoryMethod;
 
         public SelectCollectionMethodInfoBuilder(final MethodInfoBuilder baseBuilder) {
             this.name = baseBuilder.name;
@@ -137,6 +157,11 @@ public non-sealed class SelectCollectionMethodInfo extends MethodInfo implements
             return this;
         }
 
+        public SelectCollectionMethodInfoBuilder withStaticFactoryMethod(@Nullable final String staticFactoryMethod) {
+            this.staticFactoryMethod = staticFactoryMethod;
+            return this;
+        }
+
         public SelectCollectionMethodInfo build() {
             return new SelectCollectionMethodInfo(
                     requireNonNull(name, "name is required"),
@@ -151,7 +176,8 @@ public non-sealed class SelectCollectionMethodInfo extends MethodInfo implements
                     strategies,
                     requireNonNull(strategyType, "strategyType is required"),
                     requireNonNull(containerReturnTypeMirror, "containerReturnTypeMirror is required"),
-                    requireNonNull(instanceContainer, "instanceContainer is required")
+                    requireNonNull(instanceContainer, "instanceContainer is required"),
+                    staticFactoryMethod
             );
         }
 

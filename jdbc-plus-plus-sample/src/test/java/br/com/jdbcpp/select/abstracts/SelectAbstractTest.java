@@ -12,6 +12,8 @@ import br.com.jdbcpp.dto.category.select.CategoryFilterRecord;
 import br.com.jdbcpp.dto.category.select.CategoryIndexedClassDTO;
 import br.com.jdbcpp.dto.category.select.CategorySelectClassDTO;
 import br.com.jdbcpp.dto.category.select.CategorySelectRecordDTO;
+import br.com.jdbcpp.dto.category.select.CategoryStaticFactoryClassDTO;
+import br.com.jdbcpp.dto.category.select.CategoryStaticFactoryRecordDTO;
 import br.com.jdbcpp.exception.CustomSQLException;
 import br.com.jdbcpp.util.DatabaseCapability;
 import br.com.jdbcpp.util.faker.CustomFaker;
@@ -489,6 +491,93 @@ abstract class SelectAbstractTest {
     }
 
     @Test
+    void selectClassUsingStaticFactory() throws SQLException {
+        final var categoryType = CategoryTypeEnum.TECHNOLOGY;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findClassByNameWithStaticFactory(categoryType.name());
+
+        assertStaticFactoryClass(actual, categoryType);
+        assertThat(actual.getId()).isEqualTo(id);
+        assertThat(selectCategoryDAO.findClassByNameWithStaticFactory(categoryType.name() + "-missing"))
+                .isNull();
+    }
+
+    @Test
+    void selectOptionalRecordUsingStaticFactory() throws SQLException {
+        final var categoryType = CategoryTypeEnum.HEALTH;
+        insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findOptionalRecordByNameWithStaticFactory(categoryType.name());
+
+        assertThat(actual).isPresent()
+                .hasValueSatisfying(record -> assertStaticFactoryRecord(record, categoryType));
+        assertThat(selectCategoryDAO.findOptionalRecordByNameWithStaticFactory(categoryType.name() + "-missing"))
+                .isEmpty();
+    }
+
+    @Test
+    void selectAllClassesUsingStaticFactory() throws SQLException {
+        final var firstType = CategoryTypeEnum.ELECTRONIC;
+        final var secondType = CategoryTypeEnum.FURNITURE;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllClassesWithStaticFactory();
+
+        assertThat(actual).isInstanceOf(LinkedList.class);
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategoryStaticFactoryClassDTO::getName)
+                .containsExactlyInAnyOrder(firstType.name(), secondType.name());
+        assertThat(actual).allSatisfy(category -> {
+            assertThat(category.getId()).isPositive();
+            assertThat(category.getPriority()).isNotNull();
+            assertThat(category.getCreatedAt()).isNotNull();
+            assertThat(category.getUpdatedAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void selectRecordUsingStaticFactoryAndCustomType() throws SQLException {
+        final var categoryType = CategoryTypeEnum.ELECTRONIC;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findCustomTypeRecordByNameWithStaticFactory(categoryType.name());
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.id()).isEqualTo(String.valueOf(id));
+        assertThat(actual.name()).isEqualTo(categoryType.name());
+        assertThat(actual.priority()).isEqualTo((long) categoryType.ordinal());
+        assertThat(actual.createdAt()).isNotNull();
+        assertThat(actual.updatedAt()).isNotNull();
+    }
+
+    @Test
+    void selectAllRecordsUsingStaticFactoryAndColumnMapRange() throws SQLException {
+        final var firstType = CategoryTypeEnum.TECHNOLOGY;
+        final var secondType = CategoryTypeEnum.HEALTH;
+        insertCategory(firstType);
+        insertCategory(secondType);
+
+        final var actual = selectCategoryDAO.findAllRecordsWithStaticFactoryAndColumnMapRange();
+
+        assertThat(actual).hasSize(2);
+        assertThat(actual)
+                .extracting(CategoryStaticFactoryRecordDTO::name)
+                .containsExactlyInAnyOrder(
+                        firstType.name().toLowerCase(Locale.ROOT),
+                        secondType.name().toLowerCase(Locale.ROOT)
+                );
+        assertThat(actual).allSatisfy(record -> {
+            assertThat(record.id()).isPositive();
+            assertThat(record.priority()).isNotNull();
+            assertThat(record.createdAt()).isNotNull();
+            assertThat(record.updatedAt()).isNotNull();
+        });
+    }
+
+    @Test
     void selectWithPackedException() {
         assertThatThrownBy(() -> selectCategoryDAO.findRecordsWithPackedException())
                 .isInstanceOf(CustomSQLException.class)
@@ -654,6 +743,26 @@ abstract class SelectAbstractTest {
         assertThat(actual.getPriority()).isEqualTo((long) expected.ordinal());
         assertThat(actual.getCreatedAt()).isNotNull();
         assertThat(actual.getUpdatedAt()).isNotNull();
+    }
+
+    private static void assertStaticFactoryClass(final CategoryStaticFactoryClassDTO actual,
+                                                 final CategoryTypeEnum expected) {
+        assertThat(actual).isNotNull();
+        assertThat(actual.getId()).isPositive();
+        assertThat(actual.getName()).isEqualTo(expected.name());
+        assertThat(actual.getPriority()).isEqualTo((long) expected.ordinal());
+        assertThat(actual.getCreatedAt()).isNotNull();
+        assertThat(actual.getUpdatedAt()).isNotNull();
+    }
+
+    private static void assertStaticFactoryRecord(final CategoryStaticFactoryRecordDTO actual,
+                                                  final CategoryTypeEnum expected) {
+        assertThat(actual).isNotNull();
+        assertThat(actual.id()).isPositive();
+        assertThat(actual.name()).isEqualTo(expected.name());
+        assertThat(actual.priority()).isEqualTo((long) expected.ordinal());
+        assertThat(actual.createdAt()).isNotNull();
+        assertThat(actual.updatedAt()).isNotNull();
     }
 
 }

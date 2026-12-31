@@ -1,0 +1,90 @@
+package com.example;
+
+import br.com.jdbcpp.api.JDBCITypeConverterEnum;
+import br.com.jdbcpp.api.output.PropStrategy;
+import java.util.List;
+
+public class BuildStaticFactoryStrategyTest {
+
+    static class UserWithValidFactory {
+        private UserWithValidFactory(Long id, String name) {}
+
+        public static UserWithValidFactory from(Long id, String name) {
+            return new UserWithValidFactory(id, name);
+        }
+    }
+
+    static class UserWithCustomType {
+        private UserWithCustomType(String id) {}
+
+        public static UserWithCustomType from(
+                @PropStrategy(typeCustomize = JDBCITypeConverterEnum.STRING) Long id) {
+            return new UserWithCustomType(id != null ? id.toString() : null);
+        }
+    }
+
+    static class UserWithNoFactory {
+        private UserWithNoFactory(Long id) {}
+    }
+
+    static class UserWithMultipleFactories {
+        private UserWithMultipleFactories(Long id) {}
+
+        public static UserWithMultipleFactories from(Long id) {
+            return new UserWithMultipleFactories(id);
+        }
+
+        public static UserWithMultipleFactories from(String name) {
+            return new UserWithMultipleFactories(null);
+        }
+    }
+
+    static class UserWithNonPublicFactory {
+        private UserWithNonPublicFactory(Long id) {}
+
+        static UserWithNonPublicFactory from(Long id) {
+            return new UserWithNonPublicFactory(id);
+        }
+    }
+
+    static class UserWithNonStaticFactory {
+        private UserWithNonStaticFactory(Long id) {}
+
+        public UserWithNonStaticFactory from(Long id) {
+            return new UserWithNonStaticFactory(id);
+        }
+    }
+
+    static class UserWithWrongReturnType {
+        private UserWithWrongReturnType(Long id) {}
+
+        public static String from(Long id) {
+            return id.toString();
+        }
+    }
+
+    static class UserWithNoParameters {
+        private UserWithNoParameters() {}
+
+        public static UserWithNoParameters from() {
+            return new UserWithNoParameters();
+        }
+    }
+
+    static class UserWithMixedTypes {
+        private UserWithMixedTypes(Long id, String name, Address address, List<String> tags, List<Address> addresses) {}
+
+        public static UserWithMixedTypes from(Long id,
+                                              String name,
+                                              Address address,
+                                              List<String> tags,
+                                              List<Address> addresses) {
+            return new UserWithMixedTypes(id, name, address, tags, addresses);
+        }
+    }
+
+    static class Address {
+        private Long id;
+        private String street;
+    }
+}

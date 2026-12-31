@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.CONSTRUCTOR;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SETTER;
 import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.SIMPLE_RESULT;
+import static br.com.jdbcpp.api.method.read.ResultBuildStrategyType.STATIC_FACTORY;
 import static br.com.jdbcpp.processor.dto.method.QueryType.COLLECTION;
 import static br.com.jdbcpp.processor.dto.method.QueryType.NULLABLE;
 import static br.com.jdbcpp.processor.dto.method.QueryType.OPTIONAL;
@@ -39,6 +40,7 @@ public class ReadMethodInfoFactory {
     private final Types types;
     private final BuildConstructorStrategy buildConstructorStrategy;
     private final BuildSetterStrategy buildSetterStrategy;
+    private final BuildStaticFactoryStrategy buildStaticFactoryStrategy;
     private final TypeUtil typeUtil;
     private final CollectionUtil collectionUtil;
     private final TypeMirror nullReadException;
@@ -48,6 +50,7 @@ public class ReadMethodInfoFactory {
     public ReadMethodInfoFactory(final Types types,
                                  final BuildConstructorStrategy buildConstructorStrategy,
                                  final BuildSetterStrategy buildSetterStrategy,
+                                 final BuildStaticFactoryStrategy buildStaticFactoryStrategy,
                                  final TypeUtil typeUtil,
                                  final CollectionUtil collectionUtil,
                                  final TypeMirror nullReadException,
@@ -56,6 +59,7 @@ public class ReadMethodInfoFactory {
         this.types = types;
         this.buildConstructorStrategy = buildConstructorStrategy;
         this.buildSetterStrategy = buildSetterStrategy;
+        this.buildStaticFactoryStrategy = buildStaticFactoryStrategy;
         this.typeUtil = typeUtil;
         this.collectionUtil = collectionUtil;
         this.nullReadException = nullReadException;
@@ -162,13 +166,41 @@ public class ReadMethodInfoFactory {
         final var strategyType = determineStrategyType(returnType, resultBuildStrategy);
         final var typeElement = (TypeElement) types.asElement(returnType);
         final var methodName = method.getSimpleName().toString();
-        final var strategies = strategyType == CONSTRUCTOR ?
-                buildConstructorStrategy.generateStrategyInfo(returnType, methodName) :
-                buildSetterStrategy.generateStrategyInfo(typeElement);
+        final var staticFactoryMethod = strategyType == STATIC_FACTORY ?
+                staticFactoryMethodName(methodName, resultBuildStrategy) :
+                null;
+        final var strategies = switch (strategyType) {
+            case CONSTRUCTOR -> buildConstructorStrategy.generateStrategyInfo(returnType, methodName);
+            case SETTER -> buildSetterStrategy.generateStrategyInfo(typeElement);
+            case STATIC_FACTORY -> buildStaticFactoryStrategy.generateStrategyInfo(
+                    returnType,
+                    requireNonNull(staticFactoryMethod),
+                    methodName
+            );
+            case SIMPLE_RESULT -> throw new IllegalStateException(
+                    "SIMPLE_RESULT must be handled before objectSelectResult"
+            );
+        };
         return selectMethodInfoBuilder
                 .withStrategies(strategies)
                 .withStrategyType(strategyType)
+                .withStaticFactoryMethod(staticFactoryMethod)
                 .build();
+    }
+
+    private String staticFactoryMethodName(final String methodName,
+                                           @Nullable
+                                           final ResultBuildStrategy resultBuildStrategy)
+            throws InvalidSelectResultMappingException {
+        final var factoryMethodName = requireNonNull(resultBuildStrategy).factoryMethod();
+        if (factoryMethodName.isBlank()) {
+            final var message = String.format(
+                    "For use static factory strategy with method %s, @ResultBuildStrategy.factoryMethod must not be blank",
+                    methodName
+            );
+            throw new InvalidSelectResultMappingException(message);
+        }
+        return factoryMethodName;
     }
 
     private MethodInfo simpleSelectResult(final SelectMethodInfoBuilder<?> selectMethodInfoBuilder,
@@ -201,6 +233,10 @@ public class ReadMethodInfoFactory {
     private ResultBuildStrategyType determineStrategyType(final TypeMirror returnType,
                                                           @Nullable
                                                           final ResultBuildStrategy resultBuildStrategy) {
+        if (nonNull(resultBuildStrategy) && resultBuildStrategy.value() == STATIC_FACTORY) {
+            return STATIC_FACTORY;
+        }
+
         if (typeUtil.isRecord(returnType)) {
             return CONSTRUCTOR;
         }

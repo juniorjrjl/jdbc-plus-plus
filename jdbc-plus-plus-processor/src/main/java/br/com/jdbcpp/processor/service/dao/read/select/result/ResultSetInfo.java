@@ -16,6 +16,11 @@ public interface ResultSetInfo {
 
     List<ConstructorStrategy> getConstructorStrategies();
 
+    List<ConstructorStrategy> getStaticFactoryStrategies();
+
+    @Nullable
+    String getStaticFactoryMethod();
+
     List<SetterStrategy> getSetterStrategies();
 
     List<SimpleResultStrategy> getSimpleResultStrategies();

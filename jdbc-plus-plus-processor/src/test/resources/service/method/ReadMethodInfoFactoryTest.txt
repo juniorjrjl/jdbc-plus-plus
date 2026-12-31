@@ -66,6 +66,14 @@ public interface ReadMethodInfoFactoryTest {
     @ResultBuildStrategy(ResultBuildStrategyType.SIMPLE_RESULT)
     User findUserByIdWithSimpleResult(Long id);
 
+    @Query("SELECT users FROM users WHERE id = :id:")
+    @ResultBuildStrategy(value = ResultBuildStrategyType.STATIC_FACTORY, factoryMethod = "from")
+    User findUserByIdWithStaticFactory(Long id);
+
+    @Query("SELECT users FROM users WHERE id = :id:")
+    @ResultBuildStrategy(value = ResultBuildStrategyType.STATIC_FACTORY, factoryMethod = "   ")
+    User findUserByIdWithBlankStaticFactory(Long id);
+
     @Query("SELECT users FROM users WHERE name = :name:")
     @ResultBuildStrategy(value = ResultBuildStrategyType.SETTER, collectionImplementationResult = LinkedList.class)
     List<User> findUsersByNameWithCustomList(String name);

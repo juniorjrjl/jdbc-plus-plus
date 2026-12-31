@@ -3,7 +3,7 @@ package br.com.jdbcpp.api.method.read;
 /**
  * Strategy for building query result objects.
  * <p>
- * Used in {@link ResultBuildStrategy} to determine how class properties should be populated
+ * Used in {@link ResultBuildStrategy} to determine how class instances are created and populated
  * from the query result set.
  * </p>
  */
@@ -16,5 +16,17 @@ public enum ResultBuildStrategyType {
     SETTER,
 
     /** Returns a simple value (not a class instance) */
-    SIMPLE_RESULT
+    SIMPLE_RESULT,
+
+    /**
+     * Creates the result using a named static factory method declared on the result class.
+     * <p>
+     * The factory method name is configured with {@link ResultBuildStrategy#factoryMethod()}.
+     * It must be {@code public static}, have at least one parameter, and return the result type
+     * or a type assignable to it. Exactly one method with the configured name must exist. Factory
+     * parameters are mapped from result-set columns by position, starting at column {@code 1},
+     * in the same way as constructor parameters.
+     * </p>
+     */
+    STATIC_FACTORY
 }

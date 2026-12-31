@@ -14,6 +14,7 @@ import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimple
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultSimpleResultList;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingConstructor;
 import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingSetter;
+import br.com.jdbcpp.processor.service.dao.read.select.result.SelectResultUsingStaticFactory;
 import br.com.jdbcpp.processor.service.dao.statement.PrepareStatement;
 import br.com.jdbcpp.processor.service.dao.statement.StatementBuilder;
 import br.com.jdbcpp.processor.service.dao.statement.UnparameterizedStatement;
@@ -22,6 +23,7 @@ import br.com.jdbcpp.processor.service.dao.write.insert.InsertMethodGenerator;
 import br.com.jdbcpp.processor.service.dao.write.update.UpdateMethodGenerator;
 import br.com.jdbcpp.processor.service.method.BuildConstructorStrategy;
 import br.com.jdbcpp.processor.service.method.BuildSetterStrategy;
+import br.com.jdbcpp.processor.service.method.BuildStaticFactoryStrategy;
 import br.com.jdbcpp.processor.service.method.MethodInfoDelegator;
 import br.com.jdbcpp.processor.service.method.ReadMethodInfoFactory;
 import br.com.jdbcpp.processor.service.method.WriteMethodInfoFactory;
@@ -128,7 +130,8 @@ public class ProcessorContext {
                 new SelectResultUsingConstructor(),
                 new SelectResultUsingSetter(),
                 new SelectResultSimpleResult(),
-                new SelectResultSimpleResultList()
+                new SelectResultSimpleResultList(),
+                new SelectResultUsingStaticFactory()
         );
         final var daoGenerator = new DAOGenerator(
                 List.of(new SelectCollectionMethodGenerator(selectResultSetDelegator, statementBuilder, collectionUtil, sqlExceptionElement),
@@ -168,10 +171,15 @@ public class ProcessorContext {
                 typeUtil,
                 collectionUtil
         );
+        final var buildStaticFactoryStrategy = new BuildStaticFactoryStrategy(
+                types,
+                buildConstructorStrategy
+        );
         final var readMethodInfoFactory = new ReadMethodInfoFactory(
                 types,
                 buildConstructorStrategy,
                 buildSetterStrategy,
+                buildStaticFactoryStrategy,
                 typeUtil,
                 collectionUtil,
                 nullReadException,

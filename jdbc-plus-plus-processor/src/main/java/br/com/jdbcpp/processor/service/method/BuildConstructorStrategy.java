@@ -13,6 +13,7 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Types;
 import java.util.ArrayList;
@@ -69,7 +70,11 @@ public final class BuildConstructorStrategy {
             throw new InvalidSelectResultMappingException(message);
         }
 
-        final var parameters = constructors.getFirst().getParameters();
+        return generateParameterStrategies(constructors.getFirst().getParameters());
+    }
+
+    List<SelectReturnStrategy<?>> generateParameterStrategies(final List<? extends VariableElement> parameters) {
+        final List<SelectReturnStrategy<?>> strategies = new ArrayList<>();
         for (int i = 0; i < parameters.size(); i++) {
             final var param = parameters.get(i);
             final var paramType = param.asType();

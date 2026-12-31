@@ -15,10 +15,10 @@ English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 
 | Attribute | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `value` | `String` | `""` | Custom setter method name for `SETTER` mapping. When blank, the processor uses `set<Field>` or a fallback method named like the field. |
+| `value` | `String` | `""` | Custom setter method name for `SETTER` mapping. When blank, the processor uses `set<Field>` or a fallback method named like the field. Not used for constructor or static factory mapping. |
 | `resultSetIndex` | `int` | `-1` | 1-based result set column index. `-1` (or any omitted index when index mode is not active) selects name-based access. |
 | `ignore` | `boolean` | `false` | Excludes the field from result mapping. Must still be placed on the field for the processor to skip it. |
-| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Overrides the `ResultSet` getter used to read this property. The enum's type string selects the getter (for example `STRING` generates `getString`). Applies to both `SETTER` and `CONSTRUCTOR` mapping. `NONE` uses the getter selected from the declared field/constructor parameter type. |
+| `typeCustomize` | `JDBCITypeConverterEnum` | `NONE` | Overrides the `ResultSet` getter used to read this property. The enum's type string selects the getter (for example `STRING` generates `getString`). Applies to `SETTER`, `CONSTRUCTOR`, and `STATIC_FACTORY` mapping. `NONE` uses the getter selected from the declared field, constructor parameter, or factory parameter type. |
 
 ## Where it applies
 
@@ -38,6 +38,10 @@ English | [Português - Brasil](../../pt-BR/annotations/prop-strategy.md)
 ### Constructor mapping (records and `CONSTRUCTOR` classes)
 
 `CONSTRUCTOR` maps columns to constructor parameters in declaration order, starting at column `1`. `@PropStrategy` is not required on constructor parameters; when present, only `typeCustomize` is used (to select the `ResultSet` getter). Other attributes are not used for constructor mapping. See [`@ResultBuildStrategy`](result-build-strategy.md).
+
+### Static factory mapping (`STATIC_FACTORY`)
+
+`STATIC_FACTORY` maps columns to the configured factory method's parameters in declaration order, starting at column `1`, using the same positional rules as `CONSTRUCTOR`. `@PropStrategy` is not required on factory parameters; when present, only `typeCustomize` is used to select the `ResultSet` getter. Other attributes are not used for factory mapping. See [`@ResultBuildStrategy`](result-build-strategy.md).
 
 ### Column name versus index mode
 
@@ -131,7 +135,7 @@ public class CategoryInsertedCustomSetterDTO {
 - Fields inherited from a superclass are not scanned; only fields declared directly in the result class are processed.
 - In name mode, a `getter` is not read from the result set by property accessor; mapping is driven by the field name and configured setter method.
 - The processor does not validate custom setter existence/signature beyond method lookup for `value`; a wrong method signature surfaces as generated-source compilation failure.
-- **`typeCustomize` overrides getter selection only.** It selects the generated `ResultSet.get*` method for both setter and constructor mapping; it does not convert the read value. The selected getter must return a type assignable to the setter or constructor parameter, otherwise generated source compilation fails. `@FullColumnMap` bypasses this attribute; `@ColumnMapRange` custom segments use their mapper instead of the selected getter.
+- **`typeCustomize` overrides getter selection only.** It selects the generated `ResultSet.get*` method for setter, constructor, and static factory mapping; it does not convert the read value. The selected getter must return a type assignable to the setter, constructor parameter, or factory parameter, otherwise generated source compilation fails. `@FullColumnMap` bypasses this attribute; `@ColumnMapRange` custom segments use their mapper instead of the selected getter.
 - Boxed getters such as `Integer`/`Long` use `ResultSet.getInt`/`getLong`, so JDBC null handling follows the primitive getter; verify null behavior for your driver.
 
 ## Related

@@ -25,6 +25,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
 
     private final List<SelectReturnStrategy<?>> strategies;
     private final ResultBuildStrategyType strategyType;
+    @Nullable
+    private final String staticFactoryMethod;
 
     private SelectNullableMethodInfo(final String name,
                                      final TypeMirror returnType,
@@ -37,10 +39,13 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
                                      final List<? extends AnnotationMirror> annotations,
                                      @Nullable
                                      final OperationCustomize operationCustomize,
-                                     final ResultBuildStrategyType strategyType) {
+                                     final ResultBuildStrategyType strategyType,
+                                     @Nullable
+                                     final String staticFactoryMethod) {
         super(name, returnType, params, classPropertyMap, statement, statementFactory, packException, annotations, operationCustomize);
         this.strategies = strategies;
         this.strategyType = strategyType;
+        this.staticFactoryMethod = staticFactoryMethod;
     }
 
     public ResultBuildStrategyType getStrategyType() {
@@ -53,6 +58,19 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
             return List.of();
         }
         return (List<ConstructorStrategy>) (List<?>) strategies;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<ConstructorStrategy> getStaticFactoryStrategies() {
+        if (strategyType != ResultBuildStrategyType.STATIC_FACTORY) {
+            return List.of();
+        }
+        return (List<ConstructorStrategy>) (List<?>) strategies;
+    }
+
+    @Nullable
+    public String getStaticFactoryMethod() {
+        return staticFactoryMethod;
     }
 
     @SuppressWarnings("unchecked")
@@ -77,6 +95,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
         private final List<SelectReturnStrategy<?>> strategies = new ArrayList<>();
         @Nullable
         private ResultBuildStrategyType strategyType;
+        @Nullable
+        private String staticFactoryMethod;
 
         public SelectNullableMethodInfoBuilder(final MethodInfoBuilder baseBuilder) {
             this.name = baseBuilder.name;
@@ -105,6 +125,11 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
             return this;
         }
 
+        public SelectNullableMethodInfoBuilder withStaticFactoryMethod(@Nullable final String staticFactoryMethod) {
+            this.staticFactoryMethod = staticFactoryMethod;
+            return this;
+        }
+
         public SelectNullableMethodInfo build() {
             return new SelectNullableMethodInfo(
                     requireNonNull(name, "name is required"),
@@ -117,7 +142,8 @@ public non-sealed class SelectNullableMethodInfo extends MethodInfo implements R
                     strategies,
                     isNull(annotations) ? Collections.emptyList() : annotations,
                     operationCustomize,
-                    requireNonNull(strategyType, "strategyType is required")
+                    requireNonNull(strategyType, "strategyType is required"),
+                    staticFactoryMethod
             );
         }
 

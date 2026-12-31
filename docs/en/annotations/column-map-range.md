@@ -6,7 +6,7 @@ English | [Português - Brasil](../../pt-BR/annotations/column-map-range.md)
 
 ## Purpose
 
-`br.com.jdbcpp.api.method.customize.ColumnMapRange` replaces a contiguous range of read result-mapping strategy positions with a custom DAO mapper method. It applies to `@Query` methods using constructor or setter mapping.
+`br.com.jdbcpp.api.method.customize.ColumnMapRange` replaces a contiguous range of read result-mapping strategy positions with a custom DAO mapper method. It applies to `@Query` methods using constructor, static factory, or setter mapping.
 
 - `@Retention(SOURCE)`
 - `@Target(METHOD)`
@@ -32,10 +32,12 @@ English | [Português - Brasil](../../pt-BR/annotations/column-map-range.md)
 Ranges refer to **mapping strategy positions**, not raw result-set column numbers directly:
 
 - For `CONSTRUCTOR` mapping, strategies are constructor parameters in declaration order; positions `1..n` correspond to constructor arguments.
+- For `STATIC_FACTORY` mapping, strategies are factory method parameters in declaration order; positions `1..n` correspond to factory arguments.
 - For `SETTER` mapping, strategies are non-ignored fields in the order processed; positions correspond to those mapping strategies.
 - Ranges are sorted by `start` before planning. Each range requires `start >= 1`, `end >= start`, no overlap with a previous range (`start > previousEnd`), and `end <= strategy count`. Violations throw `IllegalArgumentException` during annotation processing.
 - For each position covered by a range (`start` through `end`, inclusive), the generated code calls the mapper once with `(ResultSet, position)`, where `position` is the 1-based mapping position (`strategyIndex + 1`).
 - For `CONSTRUCTOR` mapping, each mapper call result is passed as the constructor argument for its corresponding strategy position. Every constructor parameter still receives one argument.
+- For `STATIC_FACTORY` mapping, each mapper call result is passed as the factory method argument for its corresponding strategy position.
 - For `SETTER` mapping, each mapper call result is stored in a local `rs...` variable and passed to the setter of its corresponding strategy position.
 - The mapper receives the mapping position index, not an explicit column name or a strategy's custom `resultSetIndex`. For the common case where strategies follow the selected column order, position and JDBC column index match. A mapper typically reads the current row with `rs.get*(columnIndex)`.
 - Result mapping does not use or modify the statement-binding `paramIndex` variable, so `@ColumnMapRange` works with both parameterized and unparameterized queries.
@@ -113,10 +115,10 @@ For that method, generated code reads `id` and `priority` normally, calls `toLow
 ## Details and limitations
 
 - `@ColumnMapRange` affects read result mapping only; it does not alter SQL or input binding. For UUID input binding in the sample, `@InputMapRange` is used.
-- The mapper signature is `(ResultSet, int)` and its return value must be compatible with the constructor parameter or setter type at each covered position.
+- The mapper signature is `(ResultSet, int)` and its return value must be compatible with the constructor parameter, factory parameter, or setter type at each covered position.
 - Each covered position invokes the mapper once with that position's 1-based index.
 - Multiple ranges must be non-overlapping and sorted internally by `start`; the generated order follows the sorted positions.
-- The custom mapper bypasses the normal result-set getter for covered positions; `@PropStrategy`/constructor type mapping does not apply inside the range.
+- The custom mapper bypasses the normal result-set getter for covered positions; `@PropStrategy` constructor/factory type mapping does not apply inside the range.
 
 ## Related
 

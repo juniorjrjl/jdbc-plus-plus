@@ -57,6 +57,7 @@ Métodos `@Query` não podem retornar `void` (`void` falha na compilação duran
 
 - **Records** usam mapeamento por construtor (`CONSTRUCTOR`) por padrão. Os parâmetros do construtor mapeiam sequencialmente para as colunas de resultado 1..n, portanto a ordem do `SELECT` deve corresponder à ordem dos componentes do record.
 - **Classes** usam mapeamento por setter (`SETTER`) por padrão. Todo campo precisa de `@PropStrategy`; veja [`@PropStrategy`](prop-strategy.md).
+- **Mapeamento por fábrica estática** é opt-in com `@ResultBuildStrategy(value = STATIC_FACTORY, factoryMethod = "...")`. O método estático público de fábrica configurado mapeia parâmetros sequencialmente para as colunas de resultado; o mapeamento explícito por fábrica estática também é respeitado em records. Veja [`@ResultBuildStrategy`](result-build-strategy.md).
 - **Tipos de retorno simples/escalares** são reconhecidos automaticamente como resultados simples e leem a primeira coluna do result set usando o mapeamento interno de getters; veja [`@ResultBuildStrategy`](result-build-strategy.md).
 
 ## Exemplos

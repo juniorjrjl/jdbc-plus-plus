@@ -6,7 +6,7 @@
 
 ## Finalidade
 
-`br.com.jdbcpp.api.method.customize.ColumnMapRange` substitui uma faixa contígua de posições de estratégia de mapeamento de resultado de leitura por um método mapeador DAO personalizado. Aplica-se a métodos `@Query` com mapeamento por construtor ou setter.
+`br.com.jdbcpp.api.method.customize.ColumnMapRange` substitui uma faixa contígua de posições de estratégia de mapeamento de resultado de leitura por um método mapeador DAO personalizado. Aplica-se a métodos `@Query` com mapeamento por construtor, fábrica estática ou setter.
 
 - `@Retention(SOURCE)`
 - `@Target(METHOD)`
@@ -32,10 +32,12 @@
 As faixas referem-se a **posições de estratégia de mapeamento**, não diretamente a números brutos de coluna do result set:
 
 - No mapeamento `CONSTRUCTOR`, as estratégias são os parâmetros do construtor na ordem de declaração; posições `1..n` correspondem aos argumentos do construtor.
+- No mapeamento `STATIC_FACTORY`, as estratégias são os parâmetros do método de fábrica na ordem de declaração; posições `1..n` correspondem aos argumentos da fábrica.
 - No mapeamento `SETTER`, as estratégias são os campos não ignorados na ordem processada; as posições correspondem a essas estratégias de mapeamento.
 - As faixas são ordenadas por `start` antes do planejamento. Cada faixa exige `start >= 1`, `end >= start`, nenhuma sobreposição com faixa anterior (`start > previousEnd`) e `end <=` quantidade de estratégias. Violações lançam `IllegalArgumentException` durante o processamento de anotações.
 - Para cada posição coberta por uma faixa (`start` até `end`, inclusive), o código gerado chama o mapeador uma vez com `(ResultSet, position)`, onde `position` é a posição de mapeamento baseada em 1 (`strategyIndex + 1`).
 - No mapeamento `CONSTRUCTOR`, o resultado de cada chamada ao mapeador é passado como o argumento do construtor para sua posição de estratégia correspondente. Todo parâmetro do construtor continua recebendo um argumento.
+- No mapeamento `STATIC_FACTORY`, o resultado de cada chamada ao mapeador é passado como o argumento do método de fábrica para sua posição de estratégia correspondente.
 - No mapeamento `SETTER`, o resultado de cada chamada ao mapeador é guardado em uma variável local `rs...` e passado ao setter da posição de estratégia correspondente.
 - O mapeador recebe o índice da posição de mapeamento, não um nome explícito de coluna nem o `resultSetIndex` personalizado de uma estratégia. No caso comum em que as estratégias seguem a ordem das colunas selecionadas, posição e índice JDBC de coluna coincidem. Em geral o mapeador lê a linha atual com `rs.get*(columnIndex)`.
 - O mapeamento de resultado não usa nem modifica a variável `paramIndex` de vinculação do statement, então `@ColumnMapRange` funciona tanto em consultas com parâmetros quanto sem parâmetros.
@@ -113,10 +115,10 @@ Para esse método, o código gerado lê `id` e `priority` normalmente, chama `to
 ## Detalhes e limitações
 
 - `@ColumnMapRange` afeta apenas o mapeamento de resultado de leitura; não altera SQL nem vinculação de entrada. Para vinculação de entrada UUID no sample, é usado `@InputMapRange`.
-- A assinatura do mapeador é `(ResultSet, int)` e seu retorno deve ser compatível com o parâmetro do construtor ou tipo do setter em cada posição coberta.
+- A assinatura do mapeador é `(ResultSet, int)` e seu retorno deve ser compatível com o parâmetro do construtor, parâmetro da fábrica ou tipo do setter em cada posição coberta.
 - Cada posição coberta invoca o mapeador uma vez com o índice baseado em 1 dessa posição.
 - Múltiplas faixas devem ser não sobrepostas e são ordenadas internamente por `start`; a ordem gerada segue as posições ordenadas.
-- O mapeador personalizado ignora o getter padrão do result set para posições cobertas; o mapeamento de tipo de `@PropStrategy`/construtor não se aplica dentro da faixa.
+- O mapeador personalizado ignora o getter padrão do result set para posições cobertas; o mapeamento de tipo de `@PropStrategy` por construtor/fábrica não se aplica dentro da faixa.
 
 ## Relacionados
 

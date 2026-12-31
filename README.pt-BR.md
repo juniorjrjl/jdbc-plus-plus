@@ -20,14 +20,14 @@ Este guia mostra a configuração mínima necessária para declarar e usar um DA
 
 ## Dependências
 
-Os módulos são identificados pelo grupo `br.com.jdbcpp`. Adicione a API como dependência comum e o processador ao caminho de annotation processors.
+Os módulos são identificados pelo grupo `io.github.juniorjrjl`. Adicione a API como dependência comum e o processador ao caminho de annotation processors.
 
 Gradle (Kotlin DSL):
 
 ```kotlin
 dependencies {
-    implementation("br.com.jdbcpp:jdbc-plus-plus-api:0.0.1")
-    annotationProcessor("br.com.jdbcpp:jdbc-plus-plus-processor:0.0.1")
+    implementation("io.github.juniorjrjl:jdbc-plus-plus-api:0.0.1")
+    annotationProcessor("io.github.juniorjrjl:jdbc-plus-plus-processor:0.0.1")
 }
 ```
 
@@ -35,8 +35,8 @@ Gradle (Groovy DSL):
 
 ```groovy
 dependencies {
-    implementation 'br.com.jdbcpp:jdbc-plus-plus-api:0.0.1'
-    annotationProcessor 'br.com.jdbcpp:jdbc-plus-plus-processor:0.0.1'
+    implementation 'io.github.juniorjrjl:jdbc-plus-plus-api:0.0.1'
+    annotationProcessor 'io.github.juniorjrjl:jdbc-plus-plus-processor:0.0.1'
 }
 ```
 
@@ -45,13 +45,13 @@ Maven:
 ```xml
 <dependencies>
     <dependency>
-        <groupId>br.com.jdbcpp</groupId>
+        <groupId>io.github.juniorjrjl</groupId>
         <artifactId>jdbc-plus-plus-api</artifactId>
         <version>0.0.1</version>
     </dependency>
 
     <dependency>
-        <groupId>br.com.jdbcpp</groupId>
+        <groupId>io.github.juniorjrjl</groupId>
         <artifactId>jdbc-plus-plus-processor</artifactId>
         <version>0.0.1</version>
         <scope>provided</scope>
@@ -71,7 +71,7 @@ Maven:
                 <configuration>
                     <annotationProcessorPaths>
                         <path>
-                            <groupId>br.com.jdbcpp</groupId>
+                            <groupId>io.github.juniorjrjl</groupId>
                             <artifactId>jdbc-plus-plus-processor</artifactId>
                             <version>0.0.1</version>
                         </path>
