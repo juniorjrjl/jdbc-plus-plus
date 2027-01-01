@@ -128,6 +128,29 @@ class BuildBuilderStrategyTest {
     }
 
     @Test
+    void shouldDetectCollectionBuilderFieldType() throws Exception {
+        final var target = resolve("CollectionTarget", DEFAULT_INFO);
+
+        assertThat(target.strategies()).hasSize(1);
+        final var tags = strategy(target, 0);
+        assertThat(tags.getName()).isEqualTo("tags");
+        assertThat(tags.getType()).hasToString("java.util.List<java.lang.String>");
+        assertThat(tags.getParamKind()).isEqualTo(ParamKind.COLLECTION_JAVA_TYPE);
+        assertThat(tags.getGenericType()).hasToString("java.lang.String");
+    }
+
+    @Test
+    void shouldResolveNullableAnnotatedBuilderField() throws Exception {
+        final var target = resolve("NullableFieldTarget", DEFAULT_INFO);
+
+        assertThat(target.strategies()).hasSize(1);
+        final var name = strategy(target, 0);
+        assertThat(name.getName()).isEqualTo("name");
+        assertThat(name.getMethodName()).isEqualTo("name");
+        assertThat(name.getType()).hasToString("java.lang.String");
+    }
+
+    @Test
     void shouldResolveRecordFieldsWithExplicitBuilder() throws Exception {
         final var target = resolve("RecordTarget", DEFAULT_INFO);
 
@@ -153,6 +176,30 @@ class BuildBuilderStrategyTest {
         assertThat(value.getName()).isEqualTo("value");
         assertThat(value.getMethodName()).isEqualTo("value");
         assertThat(value.getType()).hasToString("java.lang.String");
+        assertThat(value.getResultSetIndex()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldIgnorePropStrategyAnnotationsDeclaredOnTargetFields() throws Exception {
+        final var target = resolve("DtoAnnotationIgnoredTarget", DEFAULT_INFO);
+
+        assertThat(target.strategies()).hasSize(1);
+        final var id = strategy(target, 0);
+        assertThat(id.getName()).isEqualTo("id");
+        assertThat(id.getMethodName()).isEqualTo("id");
+        assertThat(id.getResultSetIndex()).isNull();
+        assertThat(id.getCustomReturnType()).isNull();
+    }
+
+    @Test
+    void shouldMapBuilderFieldWithoutCorrespondingTargetField() throws Exception {
+        final var target = resolve("BuilderOnlyFieldTarget", DEFAULT_INFO);
+
+        assertThat(target.strategies()).hasSize(1);
+        final var extra = strategy(target, 0);
+        assertThat(extra.getName()).isEqualTo("extra");
+        assertThat(extra.getMethodName()).isEqualTo("extra");
+        assertThat(extra.getResultSetIndex()).isEqualTo(1);
     }
 
     @Test
@@ -168,8 +215,8 @@ class BuildBuilderStrategyTest {
     }
 
     @Test
-    void shouldRejectTargetWithoutFields() {
-        assertInvalidConfiguration("NoFieldsTarget", "no fields found");
+    void shouldRejectBuilderWithoutFields() {
+        assertInvalidConfiguration("NoFieldsTarget", "no fields found in builder");
     }
 
     @Test

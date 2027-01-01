@@ -7,12 +7,10 @@ import java.time.OffsetDateTime;
 public class CategoryCustomBuilderClassDTO {
 
     private final long id;
-    @PropStrategy(value = "customName")
     private final String name;
     private final Long priority;
     private final OffsetDateTime createdAt;
     private final OffsetDateTime updatedAt;
-    @PropStrategy(ignore = true)
     private final String ignored = "not-mapped";
 
     private CategoryCustomBuilderClassDTO(final CustomBuilder builder) {
@@ -54,10 +52,13 @@ public class CategoryCustomBuilderClassDTO {
     public static class CustomBuilder {
 
         private long id;
+        @PropStrategy(value = "customName")
         private String name;
         private Long priority;
         private OffsetDateTime createdAt;
         private OffsetDateTime updatedAt;
+        @PropStrategy(ignore = true)
+        private String ignored;
 
         private CustomBuilder() {
         }

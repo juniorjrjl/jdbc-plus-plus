@@ -107,7 +107,7 @@ public final class BuildBuilderStrategy {
                 methodName
         );
 
-        final var fields = targetElement.getEnclosedElements().stream()
+        final var fields = builderElement.getEnclosedElements().stream()
                 .filter(e -> e.getKind() == ElementKind.FIELD)
                 .map(VariableElement.class::cast)
                 .filter(field -> !field.getModifiers().contains(Modifier.STATIC))
@@ -115,19 +115,19 @@ public final class BuildBuilderStrategy {
 
         if (fields.isEmpty()) {
             throw mappingException(
-                    "For use builder strategy with method %s, no fields found in result class %s",
+                    "For use builder strategy with method %s, no fields found in builder %s",
                     methodName,
-                    targetElement.getQualifiedName()
+                    builderElement.getQualifiedName()
             );
         }
 
         final var mappedProperties = fields.stream()
-                .map(field -> mapProperty(field, targetType))
+                .map(field -> mapProperty(field, resolvedBuilderType))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
 
-        final var useIndexBasedAccess = shouldUseIndexBasedAccess(mappedProperties, targetElement);
+        final var useIndexBasedAccess = shouldUseIndexBasedAccess(mappedProperties, builderElement);
         final var builderMethods = allMethods(builderElement);
         final var strategies = new ArrayList<SelectReturnStrategy<?>>(mappedProperties.size());
 
@@ -379,14 +379,14 @@ public final class BuildBuilderStrategy {
     }
 
     private Optional<FieldMapping> mapProperty(final VariableElement field,
-                                               final DeclaredType targetType) {
+                                               final DeclaredType builderType) {
         final var propStrategy = field.getAnnotation(PropStrategy.class);
         if (nonNull(propStrategy) && propStrategy.ignore()) {
             return Optional.empty();
         }
 
         final var fieldName = field.getSimpleName().toString();
-        final var fieldType = memberType(targetType, field);
+        final var fieldType = withoutTypeAnnotations(memberType(builderType, field));
         final var customReturnType = isNull(propStrategy) ? null : propStrategy.typeCustomize().getType();
         final var paramKind = propertyTypeSupport.determineParamKind(fieldType);
         final var genericType = collectionUtil.getCollectionElementType(fieldType);
@@ -414,7 +414,7 @@ public final class BuildBuilderStrategy {
     }
 
     private boolean shouldUseIndexBasedAccess(final List<FieldMapping> properties,
-                                              final TypeElement targetElement)
+                                              final TypeElement builderElement)
             throws InvalidSelectResultMappingException {
         if (properties.isEmpty()) {
             return false;
@@ -433,15 +433,15 @@ public final class BuildBuilderStrategy {
         final var min = Collections.min(indexes);
         if (min != 1) {
             throw mappingException(
-                    "For use builder strategy, a class %s must have a minimum result set index of 1",
-                    targetElement.getQualifiedName()
+                    "For use builder strategy, a builder %s must have a minimum result set index of 1",
+                    builderElement.getQualifiedName()
             );
         }
         final var max = Collections.max(indexes);
         if (!IntStream.range(min, max + 1).allMatch(indexes::contains)) {
             throw mappingException(
-                    "For use builder strategy, a result set not using sequential numbers in class %s",
-                    targetElement.getQualifiedName()
+                    "For use builder strategy, a result set not using sequential numbers in builder %s",
+                    builderElement.getQualifiedName()
             );
         }
         return true;
@@ -573,6 +573,47 @@ public final class BuildBuilderStrategy {
         } catch (final IllegalArgumentException e) {
             return member.asType();
         }
+    }
+
+    private TypeMirror withoutTypeAnnotations(final TypeMirror type) {
+        if (type instanceof PrimitiveType) {
+            return types.getPrimitiveType(type.getKind());
+        }
+        if (type instanceof ArrayType arrayType) {
+            return types.getArrayType(withoutTypeAnnotations(arrayType.getComponentType()));
+        }
+        if (type instanceof DeclaredType declaredType) {
+            final var typeElement = (TypeElement) declaredType.asElement();
+            final var typeArguments = declaredType.getTypeArguments().stream()
+                    .map(this::withoutTypeAnnotations)
+                    .toArray(TypeMirror[]::new);
+            if (declaredType.getEnclosingType().getKind() == TypeKind.DECLARED) {
+                try {
+                    final var enclosing = (DeclaredType) withoutTypeAnnotations(declaredType.getEnclosingType());
+                    return types.getDeclaredType(enclosing, typeElement, typeArguments);
+                } catch (final IllegalArgumentException ignored) {
+                    // Fall through for static nested types whose enclosing type is not an inner-type argument.
+                }
+            }
+            try {
+                if (typeArguments.length == 0) {
+                    return types.getDeclaredType(typeElement);
+                }
+                return types.getDeclaredType(typeElement, typeArguments);
+            } catch (final IllegalArgumentException ignored) {
+                return type;
+            }
+        }
+        if (type instanceof WildcardType wildcardType) {
+            final var extendsBound = isNull(wildcardType.getExtendsBound())
+                    ? null
+                    : withoutTypeAnnotations(wildcardType.getExtendsBound());
+            final var superBound = isNull(wildcardType.getSuperBound())
+                    ? null
+                    : withoutTypeAnnotations(wildcardType.getSuperBound());
+            return types.getWildcardType(extendsBound, superBound);
+        }
+        return type;
     }
 
     private ExecutableType executableType(final DeclaredType containingType,

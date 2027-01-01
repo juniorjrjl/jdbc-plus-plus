@@ -127,17 +127,20 @@ public class CategoryBuilderDTO {
 CategoryBuilderDTO findBuilderById(long id) throws SQLException;
 ```
 
-Estratégia builder com convenções personalizadas e sobrescrita por campo:
+Estratégia builder com convenções personalizadas e sobrescrita por campo do builder:
 
 ```java
 public class CategoryCustomBuilderDTO {
     private long id;
-    @PropStrategy(value = "customName")
     private String name;
 
     public static CustomBuilder newBuilder() { ... }
 
     public static class CustomBuilder {
+        private long id;
+        @PropStrategy(value = "customName")
+        private String name;
+
         public CustomBuilder withIdValue(long id) { ... }
         public CustomBuilder customName(String name) { ... }
         public CategoryCustomBuilderDTO create() { ... }
@@ -185,18 +188,18 @@ CategoryCustomBuilderDTO findCustomBuilderById(long id) throws SQLException;
 
 - O mapeamento builder é explícito via `value = BUILDER`; `@ResultBuildStrategy` no método `@Query` é obrigatória para selecioná-lo.
 - O tipo de resultado deve ser uma classe ou record declarado, sem variáveis de tipo ou wildcards não resolvidos.
-- As propriedades vêm dos **campos de instância não estáticos declarados** na classe de resultado; campos herdados não são escaneados. Pelo menos um campo não estático declarado deve existir (uma classe vazia falha no processamento). Campos anotados com `@PropStrategy(ignore = true)` são ignorados.
-- `@PropStrategy` é **opcional** nos campos do alvo. Quando presente, `ignore`, `typeCustomize`, `resultSetIndex` e um `value` não vazio se aplicam como no mapeamento builder; um `value` não vazio especifica o nome exato do método setter do builder e sobrescreve a convenção de prefixo/sufixo.
+- As propriedades vêm dos **campos de instância não estáticos declarados** no tipo builder; campos herdados do builder não são escaneados e campos da classe de resultado não são inspecionados para o mapeamento builder. Pelo menos um campo não estático declarado no builder deve existir (um builder sem campos falha no processamento). Campos do builder anotados com `@PropStrategy(ignore = true)` são ignorados. Campos do builder não precisam corresponder a campos da classe de resultado; campos internos do builder que não devem ser mapeados precisam ser anotados com `ignore = true`.
+- `@PropStrategy` é **opcional** nos campos do builder. Quando presente, `ignore`, `typeCustomize`, `resultSetIndex` e um `value` não vazio se aplicam a esse campo do builder; um `value` não vazio especifica o nome exato do método setter do builder e sobrescreve a convenção de prefixo/sufixo. Anotações em campos da classe de resultado não têm efeito no mapeamento builder; não há fallback para anotações da classe de resultado.
 - O método de fábrica configurado (`builderFactoryMethod`, padrão `builder`) deve existir exatamente uma vez na classe de resultado, ser `public static` e não abstrato, não ter parâmetros e retornar um tipo builder público. Métodos de fábrica genéricos são suportados quando declaram a mesma quantidade e ordem de parâmetros de tipo do que o tipo de resultado parametrizado; o código gerado fornece argumentos de tipo explícitos.
 - O tipo builder é resolvido do tipo de retorno da fábrica (substituindo argumentos de tipo genéricos do alvo). Deve ser um tipo declarado público, sem variáveis de tipo ou wildcards não resolvidos. Seus parâmetros de tipo, se houver, devem estar totalmente parametrizados.
 - O método terminal (`builderTerminalMethod`, padrão `build`) deve ter exatamente um método válido com esse nome, público, não estático, não abstrato e sem parâmetros, retornando o tipo de resultado ou um tipo atribuível a ele.
-- Para cada campo mapeado o processador procura um setter do builder pelo nome:
+- Para cada campo mapeado do builder, o processador procura um setter do builder pelo nome usando o nome do campo do builder como nome da propriedade:
   - `@PropStrategy.value()` em branco: `nomeDaPropriedade + sufixo` quando `builderSetterPrefix` está vazio; caso contrário `prefixo + capitalize(nomeDaPropriedade) + sufixo`;
   - `@PropStrategy.value()` não vazio: exatamente esse nome de método.
 - Um setter do builder deve ser um método de instância `public`, não estático, não abstrato, com um parâmetro, retornando o tipo builder (ou um tipo atribuível a ele). O tipo do parâmetro deve ser compatível com o tipo do campo mapeado (boxing permitido), exceto quando `@PropStrategy(typeCustomize = ...)` sobrescreve o tipo do getter. Setter ausente, assinatura incompatível ou múltiplos overloads compatíveis falham no processamento.
-- Nome de coluna e modo índice seguem as mesmas regras do mapeamento setter sobre campos declarados não ignorados: por padrão lê colunas por nome (camelCase do campo para snake_case); o modo índice é ativado quando todo campo mapeado tem `resultSetIndex` explícito diferente de `-1`, exige índice mínimo `1` e cobertura contígua de `1..máximo`.
-- O código gerado lê os valores mapeados em variáveis locais e então produz o resultado em uma única expressão encadeada de builder terminando no método terminal. As APIs builder podem ser escritas à mão ou geradas por outra ferramenta de tempo de compilação visível ao `javac`; esta biblioteca não adiciona dependência de nenhuma biblioteca de builder.
-- Posições de `@ColumnMapRange` correspondem às propriedades mapeadas do builder na ordem de declaração (campos ignorados excluídos). `@FullColumnMap` ignora o mapeamento builder.
+- Nome de coluna e modo índice seguem as mesmas regras do mapeamento setter sobre campos declarados não ignorados do builder: por padrão lê colunas por nome (camelCase do campo do builder para snake_case); o modo índice é ativado quando todo campo mapeado do builder tem `resultSetIndex` explícito diferente de `-1`, exige índice mínimo `1` e cobertura contígua de `1..máximo`.
+- O código gerado lê os valores mapeados em variáveis locais e então produz o resultado em uma única expressão encadeada de builder terminando no método terminal. As APIs builder podem ser escritas à mão ou geradas por outra ferramenta de tempo de compilação visível ao `javac`; esta biblioteca não adiciona dependência de nenhuma biblioteca de builder. O processador lê os campos e anotações do builder expostos pelo modelo do compilador Java e não descobre nem copia anotações para membros gerados do builder (por exemplo, builders gerados pelo Lombok).
+- Posições de `@ColumnMapRange` correspondem às propriedades mapeadas do builder na ordem de declaração dos campos do builder (campos ignorados excluídos). `@FullColumnMap` ignora o mapeamento builder.
 
 ### SIMPLE_RESULT
 
@@ -217,7 +220,7 @@ CategoryCustomBuilderDTO findCustomBuilderById(long id) throws SQLException;
 - `@FullColumnMap` sobrescreve todo o mapeamento de resultado e ignora esta anotação.
 - Para mapeamento por nome de coluna, aliases SQL podem atender campos cujo nome camelCase não converte diretamente para o nome da coluna SQL (o sample usa `SELECT id AS category_id, ...` para um DTO indexado e camelCase→snake_case padrão para mapeamento por campo).
 - Falta de setters públicos/construtor sem argumentos, múltiplos construtores públicos, parâmetros de construtor ausentes, métodos estáticos de fábrica ausentes/inválidos ou fábrica, setters de builder ou método terminal ausentes/inválidos produzem erros de processamento de anotações, não erros em tempo de execução.
-- A descoberta do builder usa apenas o modelo do compilador Java (`javax.lang.model`); anotações Lombok ou qualquer biblioteca específica de geração de builders não são exigidas nem referenciadas pelo código gerado.
+- A descoberta do builder usa apenas o modelo do compilador Java (`javax.lang.model`) e lê os campos de instância declarados no tipo builder; campos da classe de resultado nunca são inspecionados para o mapeamento builder. Anotações Lombok ou qualquer biblioteca específica de geração de builders não são exigidas nem referenciadas pelo código gerado, e não há mecanismo para descobrir ou copiar anotações de membros gerados do builder.
 
 ## Relacionados
 

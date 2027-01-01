@@ -43,9 +43,12 @@ public enum ResultBuildStrategyType {
      * </p>
      * <p>
      * The strategy uses the Java compiler model and does not depend on a specific builder
-     * implementation or code-generation library. Properties are taken from the declared instance
-     * fields of the result class. {@link br.com.jdbcpp.api.output.PropStrategy} customizes those
-     * fields as it does for {@link #SETTER} mapping, but the annotation is optional for a builder.
+     * implementation or code-generation library. Properties are taken from the declared
+     * non-static instance fields of the builder type. Result-class fields are not inspected.
+     * {@link br.com.jdbcpp.api.output.PropStrategy} customizes those builder fields, but the
+     * annotation is optional for a builder. Builder fields do not need to correspond to
+     * result-class fields; internal builder fields that should not be mapped must be annotated
+     * with {@code ignore = true}.
      * </p>
      */
     BUILDER

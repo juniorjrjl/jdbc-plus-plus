@@ -2,6 +2,9 @@ package com.example;
 
 import br.com.jdbcpp.api.JDBCITypeConverterEnum;
 import br.com.jdbcpp.api.output.PropStrategy;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 public class BuildBuilderStrategyTest {
 
@@ -74,11 +77,8 @@ public class BuildBuilderStrategyTest {
     }
 
     static class AnnotatedTarget {
-        @PropStrategy("changeId")
         private Long id;
-        @PropStrategy(ignore = true)
         private String ignored;
-        @PropStrategy(typeCustomize = JDBCITypeConverterEnum.STRING)
         private Long name;
 
         private AnnotatedTarget() {
@@ -89,8 +89,12 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            @PropStrategy("changeId")
             private Long id;
-            private String name;
+            @PropStrategy(typeCustomize = JDBCITypeConverterEnum.STRING)
+            private Object name;
+            @PropStrategy(ignore = true)
+            private String ignored;
 
             public Builder changeId(Long id) {
                 this.id = id;
@@ -105,16 +109,14 @@ public class BuildBuilderStrategyTest {
             public AnnotatedTarget build() {
                 final var target = new AnnotatedTarget();
                 target.id = id;
-                target.name = name == null ? null : Long.valueOf(name);
+                target.name = name == null ? null : Long.valueOf(name.toString());
                 return target;
             }
         }
     }
 
     static class IndexedTarget {
-        @PropStrategy(resultSetIndex = 2)
         private Long id;
-        @PropStrategy(resultSetIndex = 1)
         private String name;
 
         private IndexedTarget() {
@@ -125,6 +127,11 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            @PropStrategy(resultSetIndex = 2)
+            private Long id;
+            @PropStrategy(resultSetIndex = 1)
+            private String name;
+
             public Builder id(Long id) {
                 return this;
             }
@@ -140,7 +147,6 @@ public class BuildBuilderStrategyTest {
     }
 
     static class PartialIndexedTarget {
-        @PropStrategy(resultSetIndex = 1)
         private Long id;
         private String name;
 
@@ -152,6 +158,10 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            @PropStrategy(resultSetIndex = 1)
+            private Long id;
+            private String name;
+
             public Builder id(Long id) {
                 return this;
             }
@@ -177,6 +187,8 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            private long id;
+
             public Builder id(Long id) {
                 return this;
             }
@@ -188,7 +200,6 @@ public class BuildBuilderStrategyTest {
     }
 
     static class StaticFieldTarget {
-        private static final String CONSTANT = "constant";
         private Long id;
 
         private StaticFieldTarget() {
@@ -199,6 +210,9 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            private static final String CONSTANT = "constant";
+            private Long id;
+
             public Builder id(Long id) {
                 return this;
             }
@@ -210,6 +224,9 @@ public class BuildBuilderStrategyTest {
     }
 
     static class NoFieldsTarget {
+        @PropStrategy
+        private Long id;
+
         private NoFieldsTarget() {
         }
 
@@ -220,6 +237,52 @@ public class BuildBuilderStrategyTest {
         public static class Builder {
             public NoFieldsTarget build() {
                 return new NoFieldsTarget();
+            }
+        }
+    }
+
+    static class DtoAnnotationIgnoredTarget {
+        @PropStrategy(value = "changeId", ignore = true)
+        private Long id;
+
+        private DtoAnnotationIgnoredTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private Long id;
+
+            public Builder id(Long id) {
+                return this;
+            }
+
+            public DtoAnnotationIgnoredTarget build() {
+                return new DtoAnnotationIgnoredTarget();
+            }
+        }
+    }
+
+    static class BuilderOnlyFieldTarget {
+        private BuilderOnlyFieldTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            @PropStrategy(resultSetIndex = 1)
+            private String extra;
+
+            public Builder extra(String extra) {
+                return this;
+            }
+
+            public BuilderOnlyFieldTarget build() {
+                return new BuilderOnlyFieldTarget();
             }
         }
     }
@@ -445,6 +508,8 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            private Long id;
+
             public void id(Long id) {
             }
 
@@ -465,6 +530,8 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            private Long id;
+
             public Builder name(String name) {
                 return this;
             }
@@ -486,6 +553,8 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            private Long id;
+
             public Builder id(String id) {
                 return this;
             }
@@ -507,6 +576,8 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            private String id;
+
             public Builder id(String id) {
                 return this;
             }
@@ -517,6 +588,54 @@ public class BuildBuilderStrategyTest {
 
             public AmbiguousSetterTarget build() {
                 return new AmbiguousSetterTarget();
+            }
+        }
+    }
+
+    static class CollectionTarget {
+        private List<String> tags;
+
+        private CollectionTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private List<String> tags;
+
+            public Builder tags(List<String> tags) {
+                this.tags = tags;
+                return this;
+            }
+
+            public CollectionTarget build() {
+                return new CollectionTarget();
+            }
+        }
+    }
+
+    static class NullableFieldTarget {
+        private String name;
+
+        private NullableFieldTarget() {
+        }
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static class Builder {
+            private @Nullable String name;
+
+            public Builder name(@Nullable String name) {
+                this.name = name;
+                return this;
+            }
+
+            public NullableFieldTarget build() {
+                return new NullableFieldTarget();
             }
         }
     }
@@ -559,6 +678,7 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder<T> {
+            @PropStrategy(resultSetIndex = 1)
             private T value;
 
             public Builder<T> value(T value) {
@@ -575,9 +695,7 @@ public class BuildBuilderStrategyTest {
     }
 
     static class GapIndexedTarget {
-        @PropStrategy(resultSetIndex = 1)
         private Long id;
-        @PropStrategy(resultSetIndex = 3)
         private String name;
 
         private GapIndexedTarget() {
@@ -588,6 +706,11 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            @PropStrategy(resultSetIndex = 1)
+            private Long id;
+            @PropStrategy(resultSetIndex = 3)
+            private String name;
+
             public Builder id(Long id) {
                 return this;
             }
@@ -603,7 +726,6 @@ public class BuildBuilderStrategyTest {
     }
 
     static class MinIndexedTarget {
-        @PropStrategy(resultSetIndex = 2)
         private Long id;
 
         private MinIndexedTarget() {
@@ -614,6 +736,9 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            @PropStrategy(resultSetIndex = 2)
+            private Long id;
+
             public Builder id(Long id) {
                 return this;
             }
@@ -625,7 +750,6 @@ public class BuildBuilderStrategyTest {
     }
 
     static class AllIgnoredTarget {
-        @PropStrategy(ignore = true)
         private Long id;
 
         private AllIgnoredTarget() {
@@ -636,6 +760,9 @@ public class BuildBuilderStrategyTest {
         }
 
         public static class Builder {
+            @PropStrategy(ignore = true)
+            private Long id;
+
             public AllIgnoredTarget build() {
                 return new AllIgnoredTarget();
             }

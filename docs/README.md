@@ -15,7 +15,7 @@ Documentation for the public API exposed by `jdbc-plus-plus-api` and the behavio
 - [`@Command`](en/annotations/command.md) — Declares insert, update, and delete methods, including generated-key and rows-affected returns.
 - [`@ResultBuildStrategy`](en/annotations/result-build-strategy.md) — Chooses constructor, setter, static factory, or simple-result mapping and the collection implementation.
 - [`@InputParam`](en/annotations/input-param.md) — Customizes how method parameters and DTO properties map to SQL parameters.
-- [`@PropStrategy`](en/annotations/prop-strategy.md) — Maps result class fields/constructor parameters to result set columns and setters.
+- [`@PropStrategy`](en/annotations/prop-strategy.md) — Maps result class fields, builder fields, and constructor/factory parameters to result set columns and setters.
 - [`@InputMap`](en/annotations/input-map.md) — Delegates all or part of statement parameter binding to custom DAO methods.
 - [`@ResultSetMap`](en/annotations/result-set-map.md) — Delegates generated-key `ResultSet` mapping to a custom DAO method.
 - [`@ColumnMapRange`](en/annotations/column-map-range.md) — Replaces a range of result-mapping strategy positions with a custom method.

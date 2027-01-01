@@ -80,6 +80,82 @@ class DAOProcessorTest {
     }
 
     @Test
+    void shouldCompileGeneratedDaoUsingBuilderFieldAnnotations() {
+        final var source = """
+                package com.example;
+
+                import br.com.jdbcpp.api.DAO;
+                import br.com.jdbcpp.api.JDBCITypeConverterEnum;
+                import br.com.jdbcpp.api.method.read.Query;
+                import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
+                import br.com.jdbcpp.api.method.read.ResultBuildStrategyType;
+                import br.com.jdbcpp.api.output.PropStrategy;
+                import org.jspecify.annotations.Nullable;
+
+                class Result {
+                    @PropStrategy(value = "wrongId", ignore = true)
+                    private Long id;
+                    private String name;
+
+                    private Result() {
+                    }
+
+                    public static Builder builder() {
+                        return new Builder();
+                    }
+
+                    public static class Builder {
+                        @PropStrategy(value = "withId", resultSetIndex = 1)
+                        private Long id;
+                        @PropStrategy(resultSetIndex = 2, typeCustomize = JDBCITypeConverterEnum.STRING)
+                        private @Nullable Object name;
+                        @PropStrategy(ignore = true)
+                        private String internal;
+
+                        public Builder withId(Long id) {
+                            this.id = id;
+                            return this;
+                        }
+
+                        public Builder name(@Nullable Object name) {
+                            this.name = name;
+                            return this;
+                        }
+
+                        public Result build() {
+                            final var result = new Result();
+                            result.id = id;
+                            result.name = name == null ? null : name.toString();
+                            return result;
+                        }
+                    }
+                }
+
+                @DAO
+                public interface ValidDAO {
+                    @Query("SELECT id, name FROM results")
+                    @ResultBuildStrategy(ResultBuildStrategyType.BUILDER)
+                    Result find() throws java.sql.SQLException;
+                }
+                """;
+
+        final var compilation = javac()
+                .withProcessors(new DAOProcessor())
+                .compile(JavaFileObjects.forSourceString("com.example.ValidDAO", source));
+
+        assertThat(compilation).succeeded();
+        final var generated = assertThat(compilation)
+                .generatedSourceFile("com.example.ValidDAOImpl")
+                .contentsAsUtf8String();
+        generated.contains(".withId(");
+        generated.contains("rs.getLong(1)");
+        generated.contains(".name(");
+        generated.contains("rs.getString(2)");
+        generated.doesNotContain(".wrongId(");
+        generated.doesNotContain(".internal(");
+    }
+
+    @Test
     void shouldCompileGeneratedDaoUsingGenericBuilder() {
         final var source = """
                 package com.example;

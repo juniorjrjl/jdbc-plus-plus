@@ -81,7 +81,7 @@ public @interface ResultBuildStrategy {
      * suffix {@code "Value"} produces {@code nameValue}.
      * </p>
      * <p>
-     * A non-blank {@link br.com.jdbcpp.api.output.PropStrategy#value()} on the target field
+     * A non-blank {@link br.com.jdbcpp.api.output.PropStrategy#value()} on the builder field
      * overrides this convention and specifies the exact builder setter method name. Defaults to
      * an empty string. Ignored for other strategies.
      * </p>

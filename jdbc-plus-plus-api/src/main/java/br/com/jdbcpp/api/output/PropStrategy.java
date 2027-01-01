@@ -14,13 +14,15 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  * Maps class properties to result set columns for read operations.
  * <p>
  * Used to configure how properties in the result class should be populated from the query result set.
- * Can be applied to method parameters or fields in the result class.
+ * Can be applied to method parameters, fields in the result class for setter mapping, or fields in
+ * the builder class for builder mapping.
  * </p>
  * <p>
  * For {@link ResultBuildStrategyType#SETTER}, every declared field of the result class must be
  * annotated. For {@link ResultBuildStrategyType#BUILDER}, the annotation is optional on declared
- * fields and customizes the derived builder property mapping when present. Constructor and
- * static-factory mapping use parameter annotations only for getter customization.
+ * fields of the builder class and customizes the derived builder property mapping when present;
+ * result-class fields are not inspected for builder mapping. Constructor and static-factory
+ * mapping use parameter annotations only for getter customization.
  * </p>
  */
 @Target({PARAMETER, FIELD})
@@ -37,9 +39,9 @@ public @interface PropStrategy {
      * method.
      * </p>
      * <p>
-     * When using {@link ResultBuildStrategyType#BUILDER}, this specifies the exact builder setter
-     * method name for the field, overriding the prefix/suffix convention configured by
-     * {@link br.com.jdbcpp.api.method.read.ResultBuildStrategy}.
+     * When using {@link ResultBuildStrategyType#BUILDER} on a builder field, this specifies the
+     * exact builder setter method name for that field, overriding the prefix/suffix convention
+     * configured by {@link br.com.jdbcpp.api.method.read.ResultBuildStrategy}.
      * </p>
      *
      * @return the custom setter or builder setter method name, or empty string to use the
@@ -70,8 +72,8 @@ public @interface PropStrategy {
      * <p>
      * The selected {@link JDBCITypeConverterEnum} constant's
      * {@link JDBCITypeConverterEnum#getType() type string} selects the generated getter (for
-     * example {@code STRING} generates {@code getString(...)}) instead of the declared field,
-     * builder property, constructor parameter, or factory parameter type. Applies to setter,
+     * example {@code STRING} generates {@code getString(...)}) instead of the declared result
+     * field, builder field, constructor parameter, or factory parameter type. Applies to setter,
      * builder, constructor, and static-factory result mapping.
      * {@link JDBCITypeConverterEnum#NONE} (the default) keeps the getter selected from the
      * declared Java type.

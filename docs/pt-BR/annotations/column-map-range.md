@@ -34,7 +34,7 @@ As faixas referem-se a **posições de estratégia de mapeamento**, não diretam
 - No mapeamento `CONSTRUCTOR`, as estratégias são os parâmetros do construtor na ordem de declaração; posições `1..n` correspondem aos argumentos do construtor.
 - No mapeamento `STATIC_FACTORY`, as estratégias são os parâmetros do método de fábrica na ordem de declaração; posições `1..n` correspondem aos argumentos da fábrica.
 - No mapeamento `SETTER`, as estratégias são os campos não ignorados na ordem processada; as posições correspondem a essas estratégias de mapeamento.
-- No mapeamento `BUILDER`, as estratégias são os campos declarados não ignorados na ordem de declaração; as posições correspondem a essas propriedades mapeadas do builder.
+- No mapeamento `BUILDER`, as estratégias são os campos não estáticos declarados do builder na ordem de declaração, excluindo campos ignorados; as posições correspondem a essas propriedades mapeadas do builder.
 - As faixas são ordenadas por `start` antes do planejamento. Cada faixa exige `start >= 1`, `end >= start`, nenhuma sobreposição com faixa anterior (`start > previousEnd`) e `end <=` quantidade de estratégias. Violações lançam `IllegalArgumentException` durante o processamento de anotações.
 - Para cada posição coberta por uma faixa (`start` até `end`, inclusive), o código gerado chama o mapeador uma vez com `(ResultSet, position)`, onde `position` é a posição de mapeamento baseada em 1 (`strategyIndex + 1`).
 - No mapeamento `CONSTRUCTOR`, o resultado de cada chamada ao mapeador é passado como o argumento do construtor para sua posição de estratégia correspondente. Todo parâmetro do construtor continua recebendo um argumento.

@@ -15,7 +15,7 @@ Documentação da API pública exposta por `jdbc-plus-plus-api` e do comportamen
 - [`@Command`](pt-BR/annotations/command.md) — Declara métodos de inserção, atualização e exclusão, incluindo retorno de chave gerada e linhas afetadas.
 - [`@ResultBuildStrategy`](pt-BR/annotations/result-build-strategy.md) — Escolhe o mapeamento por construtor, setter, fábrica estática ou resultado simples e a implementação da coleção.
 - [`@InputParam`](pt-BR/annotations/input-param.md) — Personaliza como parâmetros de método e propriedades de DTO mapeiam para parâmetros SQL.
-- [`@PropStrategy`](pt-BR/annotations/prop-strategy.md) — Mapeia campos/parâmetros de construtor da classe de resultado para colunas do result set e setters.
+- [`@PropStrategy`](pt-BR/annotations/prop-strategy.md) — Mapeia campos da classe de resultado, campos do builder e parâmetros de construtor/fábrica para colunas do result set e setters.
 - [`@InputMap`](pt-BR/annotations/input-map.md) — Delega todo ou parte da vinculação de parâmetros do statement para métodos DAO personalizados.
 - [`@ResultSetMap`](pt-BR/annotations/result-set-map.md) — Delega o mapeamento de `ResultSet` de chave gerada para um método DAO personalizado.
 - [`@ColumnMapRange`](pt-BR/annotations/column-map-range.md) — Substitui um intervalo de posições de estratégia de mapeamento de resultado por um método personalizado.

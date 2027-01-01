@@ -7,6 +7,7 @@ import br.com.jdbcpp.api.method.customize.FullColumnMap;
 import br.com.jdbcpp.api.method.read.Query;
 import br.com.jdbcpp.api.method.read.ResultBuildStrategy;
 import br.com.jdbcpp.dto.category.select.CategoryBuilderClassDTO;
+import br.com.jdbcpp.dto.category.select.CategoryBuilderFeaturesClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomBuilderClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomSetterClassDTO;
 import br.com.jdbcpp.dto.category.select.CategoryCustomTypeClassDTO;
@@ -372,6 +373,18 @@ public interface SelectCategoryGenerationDAO {
             builderTerminalMethod = "create"
     )
     CategoryCustomBuilderClassDTO findClassByNameWithCustomBuilder(final String name) throws SQLException;
+
+    @Query(value = """
+            SELECT id,
+                   name,
+                   priority,
+                   created_at,
+                   updated_at
+              FROM categories
+             WHERE name = :name:
+            """)
+    @ResultBuildStrategy(BUILDER)
+    CategoryBuilderFeaturesClassDTO findClassByNameWithBuilderFeatures(final String name) throws SQLException;
 
     @Query(value = """
             SELECT id,

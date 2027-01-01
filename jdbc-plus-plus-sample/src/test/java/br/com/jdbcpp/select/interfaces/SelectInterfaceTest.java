@@ -555,6 +555,22 @@ abstract class SelectInterfaceTest {
     }
 
     @Test
+    void selectClassUsingBuilderFieldPropStrategyOptions() throws SQLException {
+        final var categoryType = CategoryTypeEnum.FURNITURE;
+        final var id = insertCategory(categoryType);
+
+        final var actual = selectCategoryDAO.findClassByNameWithBuilderFeatures(categoryType.name());
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.getId()).isEqualTo(id);
+        assertThat(actual.getName()).isEqualTo(categoryType.name());
+        assertThat(actual.getPriorityText()).isEqualTo(String.valueOf(categoryType.ordinal()));
+        assertThat(actual.getCreatedAt()).isNotNull();
+        assertThat(actual.getUpdatedAt()).isNotNull();
+        assertThat(actual.getInternalState()).isEqualTo("builder-internal");
+    }
+
+    @Test
     void selectAllClassesUsingBuilderAndColumnMapRange() throws SQLException {
         final var firstType = CategoryTypeEnum.TECHNOLOGY;
         final var secondType = CategoryTypeEnum.HEALTH;

@@ -58,7 +58,7 @@ public class CustomSQLException extends RuntimeException {
 - **Records** use constructor mapping (`CONSTRUCTOR`) by default. Constructor parameters map sequentially to result columns 1..n, so the `SELECT` order must match the record component order.
 - **Classes** use setter mapping (`SETTER`) by default. Every field needs `@PropStrategy`; see [`@PropStrategy`](prop-strategy.md).
 - **Static factory mapping** is opt-in with `@ResultBuildStrategy(value = STATIC_FACTORY, factoryMethod = "...")`. The configured public static factory method maps parameters sequentially to result columns; explicit static factory mapping is also honored for records. See [`@ResultBuildStrategy`](result-build-strategy.md).
-- **Builder mapping** is opt-in with `@ResultBuildStrategy(BUILDER)`. The processor discovers a public static builder factory, maps declared instance fields to builder setters, and calls the terminal method; naming conventions are customizable and explicit builder mapping is also honored for records. See [`@ResultBuildStrategy`](result-build-strategy.md).
+- **Builder mapping** is opt-in with `@ResultBuildStrategy(BUILDER)`. The processor discovers a public static builder factory, maps declared non-static fields of the builder type to builder setters, and calls the terminal method; naming conventions are customizable and explicit builder mapping is also honored for records. See [`@ResultBuildStrategy`](result-build-strategy.md).
 - **Simple/scalar return types** are recognized automatically as simple results and read the first result-set column using the built-in getter mapping; see [`@ResultBuildStrategy`](result-build-strategy.md).
 
 ## Examples
